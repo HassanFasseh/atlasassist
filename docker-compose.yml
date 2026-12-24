@@ -57,6 +57,14 @@ services:
       retries: 10
       start_period: 10s
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   ddrag-postgres-data:
   ddrag-document-storage:
