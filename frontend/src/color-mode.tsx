@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { ColorModeContext, type ColorMode } from "./color-mode-context";
 
-const STORAGE_KEY = "ddrag-color-mode";
+const STORAGE_KEY = "atlasassist-color-mode";
 
 function getInitialColorMode(): ColorMode {
   const storedMode = window.localStorage.getItem(STORAGE_KEY);
@@ -10,7 +10,7 @@ function getInitialColorMode(): ColorMode {
     return storedMode;
   }
 
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return "dark";
 }
 
 export function ColorModeProvider({ children }: { children: ReactNode }) {

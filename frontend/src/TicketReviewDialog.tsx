@@ -59,7 +59,7 @@ export function TicketReviewDialog({ ticket, onClose }: TicketReviewDialogProps)
       <Dialog.Backdrop />
       <Dialog.Positioner px={{ base: "1rem", md: "2rem" }}>
         <Dialog.Content maxW="40rem" bg="surface" borderColor="border">
-          <Dialog.Header><Dialog.Title fontFamily="heading" fontWeight="500">Vérifier le ticket</Dialog.Title></Dialog.Header>
+          <Dialog.Header><Dialog.Title>Vérifier le ticket</Dialog.Title></Dialog.Header>
           <Dialog.Body>
             <VStack align="stretch" gap="4">
               <Text color="muted" fontSize="sm">Ce brouillon est rédigé automatiquement et peut contenir des erreurs. Corrigez-le et retirez tout mot de passe. Le support ne le verra qu’après votre confirmation.</Text>
@@ -81,7 +81,7 @@ export function TicketReviewDialog({ ticket, onClose }: TicketReviewDialogProps)
           <Dialog.Footer flexWrap="wrap">
             <Button variant="ghost" color="error" disabled={isSaving} onClick={() => void run((currentToken) => discardTicketDraft(currentToken, ticket.id), "Brouillon supprimé.")}><Trash2 size={16} /> Supprimer</Button>
             <Button variant="outline" disabled={isSaving || isInvalid} onClick={() => void run((currentToken) => saveTicketDraft(currentToken, ticket.id, content), "Brouillon enregistré. Il n’a pas été envoyé.")}>Garder en brouillon</Button>
-            <Button colorPalette="teal" loading={isSaving} disabled={isSaving || isInvalid} onClick={() => void run((currentToken) => confirmTicket(currentToken, ticket.id, content), "Ticket créé et visible par le support.")}><Check size={16} /> Confirmer et créer</Button>
+            <Button colorPalette="clay" loading={isSaving} disabled={isSaving || isInvalid} onClick={() => void run((currentToken) => confirmTicket(currentToken, ticket.id, content), "Ticket créé et visible par le support.")}><Check size={16} /> Confirmer et créer</Button>
           </Dialog.Footer>
         </Dialog.Content>
       </Dialog.Positioner>

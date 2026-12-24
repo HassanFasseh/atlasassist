@@ -2,30 +2,30 @@ import {
   Badge,
   Box,
   Button,
-  Card,
   Dialog,
   Flex,
   Heading,
   IconButton,
   Input,
-  Link,
   Menu,
   Spinner,
   Text,
   VStack,
 } from "@chakra-ui/react";
-import { Eye, FileUp, LogOut, Moon, MoreHorizontal, Sun, Trash2 } from "lucide-react";
-import { Link as RouterLink } from "react-router-dom";
+import { Eye, FileUp, MoreHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { ChatWorkspace } from "./ChatWorkspace";
+import { HistoryWorkspace } from "./HistoryWorkspace";
+import { PageLayout } from "./PageLayout";
+import { Relief } from "./Relief";
+import { Sheet } from "./Sheet";
 import { ApiError, isUnauthorized } from "./api/client";
 import { deleteDocument, getDocumentText, listDocuments, uploadDocument } from "./api/documents";
 import type { DocumentResponse, DocumentTextResponse } from "./api/types";
-import { useColorMode } from "./use-color-mode";
 import { useAuth } from "./use-auth";
 import { TicketWorkspace } from "./TicketWorkspace";
-import { WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
+import { Brand, MobileHeader, WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
@@ -64,7 +64,7 @@ function DocumentTextDialog({ document, content, error, isLoading, onClose }: { 
       <Dialog.Backdrop />
       <Dialog.Positioner px={{ base: "1rem", md: "2rem" }}>
         <Dialog.Content maxW="48rem" maxH={{ base: "calc(100dvh - 2rem)", md: "42rem" }} bg="surface" borderColor="border">
-          <Dialog.Header><Dialog.Title fontFamily="heading" fontWeight="500" overflowWrap="anywhere">{document?.original_filename ?? "Document"}</Dialog.Title></Dialog.Header>
+          <Dialog.Header><Dialog.Title overflowWrap="anywhere">{document?.original_filename ?? "Document"}</Dialog.Title></Dialog.Header>
           <Dialog.Body overflowY="auto">
             {isLoading ? <Flex minH="12rem" align="center" justify="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Chargement du texte</Flex> : error ? <Text color="error" role="alert">{error}</Text> : content?.extracted_text ? <Text dir="auto" whiteSpace="pre-wrap" overflowWrap="anywhere" fontSize="sm" lineHeight="tall">{content.extracted_text}</Text> : <Box py="6"><Text fontWeight="600">Aucun texte disponible</Text><Text mt="1" color="muted" fontSize="sm">{content?.extraction_error ?? "Ce document ne contient pas de texte lisible."}</Text></Box>}
           </Dialog.Body>
@@ -81,7 +81,7 @@ function DeleteDocumentDialog({ document, isDeleting, error, onClose, onConfirm 
       <Dialog.Backdrop />
       <Dialog.Positioner px={{ base: "1rem", md: "2rem" }}>
         <Dialog.Content maxW="28rem" bg="surface" borderColor="border">
-          <Dialog.Header><Dialog.Title fontFamily="heading" fontWeight="500">Supprimer le document ?</Dialog.Title></Dialog.Header>
+          <Dialog.Header><Dialog.Title>Supprimer le document ?</Dialog.Title></Dialog.Header>
           <Dialog.Body><Text>Supprimer <Text as="span" fontWeight="700" overflowWrap="anywhere">{document?.original_filename}</Text> de la bibliothèque ?</Text><Text mt="3" color="muted" fontSize="sm">Le fichier et son contenu indexé seront effacés. Cette action est irréversible.</Text>{error && <Text mt="3" color="error" fontSize="sm" role="alert">{error}</Text>}</Dialog.Body>
           <Dialog.Footer><Button variant="outline" disabled={isDeleting} onClick={onClose}>Annuler</Button><Button colorPalette="red" loading={isDeleting} disabled={isDeleting} onClick={onConfirm}><Trash2 size={17} /> Supprimer</Button></Dialog.Footer>
         </Dialog.Content>
@@ -112,18 +112,14 @@ function AuthScreen() {
   }
 
   return (
-    <Flex flex="1" align="center" justify="center" px="1.25rem" py={{ base: "3rem", md: "5rem" }}>
-      <Card.Root w="full" maxW="26rem" borderColor="border" bg="surface" boxShadow="sm">
-        <Card.Body gap="6">
-          <VStack align="start" gap="2">
-            <Text color="secondary" fontSize="sm" fontWeight="700" textTransform="uppercase" letterSpacing="0.08em">
-              Assistant du support informatique
-            </Text>
-            <Heading fontFamily="heading" fontSize="3xl" fontWeight="500">
-              {mode === "login" ? "Connexion" : "Créer un compte"}
-            </Heading>
-            <Text color="muted">{mode === "login" ? "Connectez-vous pour poser vos questions." : "Un compte suffit pour poser vos questions."}</Text>
-          </VStack>
+    <Flex as="main" position="relative" flex="1" minH="0" overflowY="auto" px={{ base: "1.25rem", md: "4rem" }} py="2.5rem">
+      <Flex direction={{ base: "column", lg: "row" }} align={{ base: "stretch", lg: "center" }} gap={{ base: "8", lg: "20" }} w="full" maxW="68rem" m="auto">
+        <Box flex="1">
+          <Brand size="lg" />
+          <Text mt="6" maxW="30rem" color="muted" fontSize={{ base: "md", md: "xl" }}>Votre problème informatique, votre langue, une réponse tirée des documents du support.</Text>
+        </Box>
+        <Sheet w="full" maxW={{ lg: "25rem" }}>
+          <Heading as="h1" mb="6" fontSize="2xl" fontWeight="500">{mode === "login" ? "Connexion" : "Créer un compte"}</Heading>
 
           <form onSubmit={submit}>
             <VStack align="stretch" gap="4">
@@ -146,13 +142,13 @@ function AuthScreen() {
                 />
               </Box>
               {error && <Text id="auth-error" color="error" fontSize="sm" role="alert">{error}</Text>}
-              <Button type="submit" colorPalette="teal" loading={isSubmitting} disabled={isSubmitting}>
+              <Button type="submit" colorPalette="clay" loading={isSubmitting} disabled={isSubmitting}>
                 {mode === "login" ? "Se connecter" : "Créer le compte"}
               </Button>
             </VStack>
           </form>
 
-          <Text color="muted" fontSize="sm">
+          <Text mt="5" color="muted" fontSize="sm">
             {mode === "login" ? "Pas encore de compte ?" : "Déjà un compte ?"}{" "}
             <Button
               variant="plain"
@@ -166,13 +162,13 @@ function AuthScreen() {
               {mode === "login" ? "Créer un compte" : "Se connecter"}
             </Button>
           </Text>
-        </Card.Body>
-      </Card.Root>
+        </Sheet>
+      </Flex>
     </Flex>
   );
 }
 
-function DocumentWorkspace({ onNavigate }: { onNavigate: (workspace: Workspace) => void }) {
+function DocumentWorkspace() {
   const { logout, token, user } = useAuth();
   const [documents, setDocuments] = useState<DocumentResponse[]>([]);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -275,19 +271,8 @@ function DocumentWorkspace({ onNavigate }: { onNavigate: (workspace: Workspace) 
   }
 
   return (
-    <Flex flex="1" minH="0" overflowY="auto" direction={{ base: "column", md: "row" }}>
-      <WorkspaceNavigation activeWorkspace="documents" onSelect={onNavigate} />
-
-      <Box as="main" flex="1" minW="0" px={{ base: "1.25rem", md: "3rem" }} py={{ base: "2.5rem", md: "4rem" }}>
-        <VStack align="stretch" gap="8" maxW="52rem">
-          <Box>
-            <Text color="secondary" fontSize="sm" fontWeight="700" textTransform="uppercase" letterSpacing="0.08em">Base documentaire</Text>
-            <Heading mt="2" fontFamily="heading" fontSize={{ base: "3xl", md: "4xl" }} fontWeight="500">Documents</Heading>
-            <Text mt="2" color="muted" overflowWrap="anywhere">Connecté en tant que {user?.email}</Text>
-          </Box>
-
-          <Card.Root borderColor="border" bg="surface" boxShadow="xs">
-            <Card.Body>
+    <PageLayout title="Documents" description={`Connecté en tant que ${user?.email ?? ""}`}>
+          <Sheet>
               <form onSubmit={submitUpload}>
                 <Flex direction={{ base: "column", sm: "row" }} align={{ base: "stretch", sm: "end" }} gap="3">
                   <Box flex="1">
@@ -296,6 +281,9 @@ function DocumentWorkspace({ onNavigate }: { onNavigate: (workspace: Workspace) 
                       id="document"
                       name="document"
                       type="file"
+                      h="auto"
+                      py="1.5"
+                      ps="1.5"
                       multiple
                       accept=".pdf,.txt,.md,.docx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                       onChange={selectFile}
@@ -304,7 +292,7 @@ function DocumentWorkspace({ onNavigate }: { onNavigate: (workspace: Workspace) 
                       required
                     />
                   </Box>
-                  <Button type="submit" colorPalette="teal" loading={isUploading} disabled={selectedFiles.length === 0 || isUploading}>
+                  <Button type="submit" colorPalette="clay" loading={isUploading} disabled={selectedFiles.length === 0 || isUploading}>
                     <FileUp size={18} /> Importer
                   </Button>
                 </Flex>
@@ -323,22 +311,21 @@ function DocumentWorkspace({ onNavigate }: { onNavigate: (workspace: Workspace) 
                 {success && <Text color="success" fontSize="sm">{success}</Text>}
                 {error && <Text color="error" fontSize="sm" whiteSpace="pre-line" role="alert">{error}</Text>}
               </Box>
-            </Card.Body>
-          </Card.Root>
+          </Sheet>
 
           <Box>
             <Flex align="baseline" justify="space-between" gap="4">
-              <Heading fontFamily="heading" fontSize="2xl" fontWeight="500">Bibliothèque</Heading>
+              <Heading fontSize="2xl" fontWeight="400">Bibliothèque</Heading>
               {!isLoading && <Text color="muted" fontSize="sm">{documents.length} {documents.length === 1 ? "document" : "documents"}</Text>}
             </Flex>
             {isLoading ? (
               <Flex minH="8rem" align="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Chargement des documents</Flex>
             ) : documents.length === 0 ? (
-              <Box mt="4" px="4" py="6" borderWidth="1px" borderColor="border" bg="surface"><Text fontWeight="600">La bibliothèque est vide</Text><Text mt="1" color="muted" fontSize="sm">Importez un document pour obtenir des réponses.</Text></Box>
+              <Sheet mt="4"><Text fontWeight="600">La bibliothèque est vide</Text><Text mt="1" color="muted" fontSize="sm">Importez un document pour obtenir des réponses.</Text></Sheet>
             ) : (
-              <VStack mt="4" align="stretch" gap="0" borderTopWidth="1px" borderColor="border">
+              <Sheet mt="4" py="2">
                 {documents.map((document) => (
-                  <Flex key={document.id} align={{ base: "start", sm: "center" }} justify="space-between" gap="4" px={{ base: "0", sm: "2" }} py="4" borderBottomWidth="1px" borderColor="border" _hover={{ bg: "surface" }}>
+                  <Flex key={document.id} align={{ base: "start", sm: "center" }} justify="space-between" gap="4" py="4" borderBottomWidth="1px" borderColor="border" _last={{ borderBottomWidth: "0" }}>
                     <Box minW="0">
                       <Text fontWeight="600" overflowWrap="anywhere">{document.original_filename}</Text>
                       <Text mt="1" color="muted" fontSize="sm">
@@ -352,51 +339,40 @@ function DocumentWorkspace({ onNavigate }: { onNavigate: (workspace: Workspace) 
                     </Flex>
                   </Flex>
                 ))}
-              </VStack>
+              </Sheet>
             )}
           </Box>
-        </VStack>
-      </Box>
       <DocumentTextDialog document={viewedDocument} content={documentText} error={documentTextError} isLoading={isLoadingDocumentText} onClose={() => setViewedDocument(null)} />
       <DeleteDocumentDialog document={documentPendingDeletion} isDeleting={isDeletingDocument} error={deleteError} onClose={() => setDocumentPendingDeletion(null)} onConfirm={() => void confirmDeleteDocument()} />
-    </Flex>
+    </PageLayout>
   );
 }
 
 export function App() {
-  const { colorMode, toggleColorMode } = useColorMode();
-  const { isLoading, logout, user } = useAuth();
+  const { isLoading, user } = useAuth();
   const [activeWorkspace, setActiveWorkspace] = useState<Workspace>("chat");
-  const modeLabel = colorMode === "light" ? "Passer en mode sombre" : "Passer en mode clair";
+  // A new key restarts the chat screen, even when the same choice is made twice.
+  const [chat, setChat] = useState<{ key: number; sessionId: number | null }>({ key: 0, sessionId: null });
+
+  function openChat(sessionId: number | null) {
+    setChat((current) => ({ key: current.key + 1, sessionId }));
+    setActiveWorkspace("chat");
+  }
 
   return (
-    <Flex h="100dvh" direction="column" bg="background" overflow="hidden">
-      <Flex
-        as="header"
-        align="center"
-        justify="space-between"
-        minH="4.5rem"
-        px={{ base: "1.25rem", md: "2.5rem" }}
-        borderBottomWidth="1px"
-        borderColor="border"
-        bg="surface"
-      >
-        <Link asChild color="text" _hover={{ color: "primary" }}>
-          <RouterLink to="/" aria-label="Accueil AtlasAssist">
-            <Heading fontFamily="heading" fontSize="xl" fontWeight="600">
-              AtlasAssist
-            </Heading>
-          </RouterLink>
-        </Link>
-        <Flex align="center" gap="1">
-          {user && <IconButton aria-label="Se déconnecter" title="Se déconnecter" variant="ghost" color="muted" onClick={logout}><LogOut size={18} /></IconButton>}
-          <IconButton aria-label={modeLabel} title={modeLabel} variant="ghost" color="muted" onClick={toggleColorMode}>
-            {colorMode === "light" ? <Moon size={18} /> : <Sun size={18} />}
-          </IconButton>
-        </Flex>
-      </Flex>
-
-      {isLoading ? <Flex flex="1" minH="0" align="center" justify="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Reprise de votre session</Flex> : user ? activeWorkspace === "documents" ? <DocumentWorkspace onNavigate={setActiveWorkspace} /> : activeWorkspace === "tickets" ? <TicketWorkspace onNavigate={setActiveWorkspace} /> : <ChatWorkspace onNavigate={setActiveWorkspace} /> : <AuthScreen />}
+    <Flex h="100dvh" direction="column" bg="background" color="text" overflow="hidden">
+      <Relief />
+      {isLoading ? (
+        <Flex position="relative" flex="1" align="center" justify="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Reprise de votre session</Flex>
+      ) : !user ? <AuthScreen /> : (
+        <>
+          <MobileHeader />
+          <Flex position="relative" flex="1" minH="0" direction={{ base: "column", md: "row" }}>
+            <WorkspaceNavigation activeWorkspace={activeWorkspace} onSelect={(workspace) => workspace === "chat" ? openChat(null) : setActiveWorkspace(workspace)} />
+            {activeWorkspace === "documents" ? <DocumentWorkspace /> : activeWorkspace === "tickets" ? <TicketWorkspace /> : activeWorkspace === "history" ? <HistoryWorkspace onOpenSession={openChat} /> : <ChatWorkspace key={chat.key} initialSessionId={chat.sessionId} />}
+          </Flex>
+        </>
+      )}
     </Flex>
   );
 }
