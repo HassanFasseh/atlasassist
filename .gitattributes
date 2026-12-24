@@ -1,0 +1,5 @@
+# Tests verify SHA-256 hashes of text files, so line endings must be LF everywhere.
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+*.docx binary
