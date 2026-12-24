@@ -396,7 +396,11 @@ Chunks without embeddings are excluded from vector search.
 
 Results are ordered by cosine distance, with chunk ID used as a deterministic tie-breaker.
 
-Retrieval always returns up to the requested top-K nearest chunks. When `RETRIEVAL_MAX_DISTANCE` is set (0.6 in Compose), answering refuses without calling the model if even the closest chunk is farther. This only catches clearly unrelated questions: distances of answerable and unanswerable questions overlap below that value. PDF extraction joins page text into normalized document text while recording page offsets, so each PDF chunk stores the first and last page it covers (`page_start`, `page_end`, 1-based position in the file). These are null for other formats and for documents ingested before this was added.
+Retrieval always returns up to the requested top-K nearest chunks. When `RETRIEVAL_MAX_DISTANCE` is set (0.6 in Compose), answering refuses without calling the model if even the closest chunk is farther. This only catches clearly unrelated questions: distances of answerable and unanswerable questions overlap below that value. 
+
+The embedding model handles Moroccan Darija poorly. With the AtlasAssist prompt, a Darija question is therefore also translated into French by the generation model, both versions are searched, and the closest chunks of the two are kept. The answer is still generated from the original question because the translation can be wrong. `/retrieval` never translates.
+
+PDF extraction joins page text into normalized document text while recording page offsets, so each PDF chunk stores the first and last page it covers (`page_start`, `page_end`, 1-based position in the file). These are null for other formats and for documents ingested before this was added.
 
 Each retrieved result contains metadata such as:
 
@@ -555,6 +559,8 @@ The main persistence relationships can be summarized as:
 ```text
 User
  │
+ ├──< Ticket
+ │
  ├──< Document
  │       │
  │       └──< Chunk
@@ -597,6 +603,10 @@ Tracks an individual question-answer workflow and its processing status.
 **QuerySource**
 
 Stores source attribution metadata produced by the RAG pipeline.
+
+**Ticket**
+
+Stores a ticket as a private `draft` until its owner confirms it (`created`). A database check requires a confirmation time on every created ticket.
 
 Database migrations are managed through Alembic rather than modifying the schema automatically at application startup.
 
@@ -672,7 +682,20 @@ The major API areas are:
     ├── get
     ├── messages
     └── questions
+
+/tickets
+    ├── drafts (create from an owned conversation)
+    ├── list
+    ├── update a draft
+    ├── confirm a draft
+    └── discard a draft
 ```
+
+### Tickets and human confirmation
+
+Only `POST /tickets/{id}/confirm`, called by the draft's owner with the reviewed content, creates a ticket. Technicians see created tickets, never other people's drafts. A created ticket cannot be changed. No external ticketing tool is connected.
+
+The model proposes only the title, the category, and the urgency. The description is copied from the conversation, because the tested model invented troubleshooting steps. Values that follow a password or PIN label are masked before the model or the draft receives them; this is best effort, so the interface asks the owner to check.
 
 Each protected resource uses the authenticated current-user dependency before performing ownership-sensitive operations.
 
@@ -714,7 +737,7 @@ The backend communicates with Ollama through its HTTP API.
 
 # 18. Docker Runtime
 
-Docker Compose provides the reproducible backend/database runtime.
+Docker Compose provides the reproducible frontend, backend, and database runtime.
 
 The Compose stack contains:
 
@@ -732,16 +755,12 @@ The Compose stack contains:
           ▼
      Host Ollama
 
-Host React/Vite
-       │
-       ▼
-Backend container
+Browser ──▶ frontend container (nginx, port 8080) ──▶ Backend container
 ```
 
-The current Docker architecture intentionally keeps:
+The frontend container serves the built React application and forwards API requests to the backend. During development, the Vite server on the host can be used instead.
 
-* Ollama outside the Compose stack
-* the Vite frontend outside the Compose stack
+Ollama stays outside the Compose stack.
 
 On Docker Desktop, the backend can reach a host Ollama instance through the configured host gateway.
 
@@ -847,7 +866,7 @@ ORM models keep relationships and constraints visible in application code, while
 
 ## Dockerized backend and database
 
-Docker Compose pins the backend and pgvector-capable PostgreSQL runtime and applies migrations before FastAPI starts. Ollama and Vite remain host processes, which supports local inference and frontend iteration but means Compose is not a one-command production deployment.
+Docker Compose pins the backend and pgvector-capable PostgreSQL runtime and applies migrations before FastAPI starts. Ollama remains a host process, which supports local inference but means Compose is not a one-command production deployment.
 
 ## Dedicated test database safety gate
 

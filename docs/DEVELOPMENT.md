@@ -234,6 +234,8 @@ If `/health` responds successfully, the backend is running.
 
 # 7. Start the Frontend
 
+Docker Compose already serves the built interface at `http://localhost:8080`. Follow this section only to develop it with live reload.
+
 Open a **new terminal**.
 
 Enter the frontend directory:
