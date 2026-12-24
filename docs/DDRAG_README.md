@@ -15,19 +15,19 @@ The demo covers account creation, document ingestion, semantic retrieval, answer
 ### Interface preview
 
 <p align="center">
-  <img src="docs/images/desktop-chat.png" alt="DDRAG desktop chat showing an answer, retrieved source metadata, and chat history" width="100%">
+  <img src="images/desktop-chat.png" alt="DDRAG desktop chat showing an answer, retrieved source metadata, and chat history" width="100%">
 </p>
 
 *Ask questions against your documents and inspect the retrieved sources used for the response.*
 
 <p align="center">
-  <img src="docs/images/desktop-documents.png" alt="DDRAG document library showing upload controls and a processed document" width="88%">
+  <img src="images/desktop-documents.png" alt="DDRAG document library showing upload controls and a processed document" width="88%">
 </p>
 
 *Upload and manage documents from the authenticated document library.*
 
 <p align="center">
-  <img src="docs/images/mobile-chat.png" alt="DDRAG responsive mobile chat interface" width="34%">
+  <img src="images/mobile-chat.png" alt="DDRAG responsive mobile chat interface" width="34%">
 </p>
 
 *The same chat workflow on a narrow viewport.*
@@ -91,7 +91,7 @@ Browser / React + Vite
 
 FastAPI handles authentication, authorization, document ingestion, retrieval, generation, and persistence. The React frontend consumes the backend API.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for request flows, the data model, security boundaries, and design tradeoffs.
+See [docs/ARCHITECTURE.md](ARCHITECTURE.md) for request flows, the data model, security boundaries, and design tradeoffs.
 
 ## Tech Stack
 
@@ -196,14 +196,14 @@ Open the URL printed by Vite, normally:
 http://localhost:5173
 ```
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for Windows, Linux, and macOS setup, backend development, test database configuration, reset behavior, and troubleshooting.
+See [docs/DEVELOPMENT.md](DEVELOPMENT.md) for Windows, Linux, and macOS setup, backend development, test database configuration, reset behavior, and troubleshooting.
 
 <details>
 <summary><strong>Agent-assisted setup</strong></summary>
 
 <br>
 
-DDRAG includes an [`AGENTS.md`](AGENTS.md) setup guide for repository-capable coding agents.
+DDRAG includes an [`AGENTS.md`](../AGENTS.md) setup guide for repository-capable coding agents.
 
 Paste this into Codex, Copilot, Claude Code, or another repository-aware coding agent:
 
@@ -228,7 +228,7 @@ Backend tests require `TEST_DATABASE_URL` to point to a dedicated PostgreSQL dat
 
 Never run the test suite against the development database.
 
-See [Running Tests](docs/DEVELOPMENT.md#14-running-tests) before running:
+See [Running Tests](DEVELOPMENT.md#14-running-tests) before running:
 
 ```bash
 pytest
@@ -267,7 +267,7 @@ The primary benchmark uses **40 manually reviewed questions** derived from the C
 | Unanswerable | 3 |
 | **Total** | **40** |
 
-The source handbook and handbook-derived benchmark content are not redistributed. Reproducing the study requires an authorized copy matching the published [benchmark metadata](evaluation/benchmarks/README.md) and [corpus identity](evaluation/corpus/README.md).
+The source handbook and handbook-derived benchmark content are not redistributed. Reproducing the study requires an authorized copy matching the published [benchmark metadata](../evaluation/benchmarks/README.md) and [corpus identity](../evaluation/corpus/README.md).
 
 ### Baseline retrieval
 
@@ -311,9 +311,9 @@ The study is intentionally scoped: it uses one corpus, a 40-question benchmark, 
 
 For the complete methodology, evidence, results, and limitations, see:
 
-- [Evaluation overview](evaluation/README.md)
-- [Evaluation article](evaluation/reports/ddrag_evaluation_article.md)
-- [Frozen evidence report](evaluation/reports/ddrag_evaluation_report.md)
+- [Evaluation overview](../evaluation/README.md)
+- [Evaluation article](../evaluation/reports/ddrag_evaluation_article.md)
+- [Frozen evidence report](../evaluation/reports/ddrag_evaluation_report.md)
 
 ## Design Highlights
 
@@ -332,7 +332,7 @@ Resource access is derived from the authenticated user, and document, retrieval,
 **Evaluation-first measurement**  
 Question-level results separate retrieval failures, generation failures, refusal behavior, operational errors, and latency rather than reporting a single opaque score.
 
-See [Key Design Decisions](docs/ARCHITECTURE.md#21-key-design-decisions) for additional architecture discussion.
+See [Key Design Decisions](ARCHITECTURE.md#21-key-design-decisions) for additional architecture discussion.
 
 ## Project Structure
 
@@ -349,4 +349,4 @@ AGENTS.md               Safe setup instructions for coding agents
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+MIT License. See [LICENSE](../LICENSE).
