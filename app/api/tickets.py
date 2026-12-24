@@ -14,7 +14,7 @@ from app.db.models import ChatMessage, Ticket, User
 from app.db.models.user import ROLE_TECHNICIAN
 from app.db.session import get_db
 from app.generation import OllamaGenerationError
-from app.tickets import TicketContent, draft_ticket
+from app.tickets import MAX_MESSAGES, TicketContent, draft_ticket
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
@@ -83,7 +83,7 @@ def create_draft(
         .order_by(ChatMessage.id.asc())
         .all()
     )
-    if not any(role == "user" for role, _ in messages):
+    if not any(role == "user" for role, _ in messages[-MAX_MESSAGES:]):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Ask a question before drafting a ticket"
         )

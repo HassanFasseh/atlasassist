@@ -16,9 +16,15 @@ from tests.test_shared_documents import _account
 client = TestClient(app)
 CONTENT = {
     "title": "Imprimante hors ligne",
-    "description": "L'imprimante ne répond plus.",
+    "description": "Messages de l'employé :\n- Mon imprimante ne répond plus",
     "category": "hardware",
     "priority": "medium",
+}
+PROPOSAL = {
+    "title": CONTENT["title"],
+    "category": "hardware",
+    "work_blocked": False,
+    "security_incident": False,
 }
 
 
@@ -26,7 +32,7 @@ CONTENT = {
 def model(monkeypatch: pytest.MonkeyPatch) -> dict:
     """Replace the model; `reply` is what it returns and `prompt` what it received."""
 
-    state: dict = {"reply": json.dumps(CONTENT)}
+    state: dict = {"reply": json.dumps(PROPOSAL)}
 
     def generate(system: str, user: str, *, response_format) -> str:
         state.update(prompt=user, schema=response_format)
@@ -119,7 +125,7 @@ def test_drafting_needs_an_owned_conversation_with_a_question(model) -> None:
 
 
 @pytest.mark.parametrize(
-    "reply", ["not json", "{}", json.dumps({**CONTENT, "category": "pizza"}), OllamaGenerationError("offline")]
+    "reply", ["not json", "{}", json.dumps({**PROPOSAL, "category": "pizza"}), json.dumps({**PROPOSAL, "title": " "}), OllamaGenerationError("offline")]
 )
 def test_unusable_model_reply_saves_no_draft(model, reply) -> None:
     model["reply"] = reply
@@ -130,13 +136,66 @@ def test_unusable_model_reply_saves_no_draft(model, reply) -> None:
 
 
 def test_prompt_is_bounded_and_uses_the_language_of_the_last_question(model) -> None:
-    messages = [("user", f"question {index}") for index in range(9)] + [("assistant", "x" * 5000)]
-    tickets.draft_ticket([*messages, ("user", "الطابعة لا تعمل")])
+    messages = [("user", f"question {index}") for index in range(9)] + [("user", "x" * 5000)]
+    tickets.draft_ticket([*messages, ("assistant", "not sent to the model"), ("user", "الطابعة لا تعمل")])
 
-    assert "question 2" not in model["prompt"] and "question 8" in model["prompt"]
+    assert "question 3" not in model["prompt"] and "question 8" in model["prompt"]
+    assert "not sent" not in model["prompt"]
     assert model["prompt"].count("x") == tickets.MAX_MESSAGE_CHARS
     assert model["prompt"].endswith("in Arabic.")
-    assert set(model["schema"]["required"]) == set(CONTENT)
+    assert set(model["schema"]["required"]) == set(PROPOSAL)
+
+
+def test_description_only_repeats_the_conversation(model) -> None:
+    draft = tickets.draft_ticket(
+        [("user", "L'imprimante est bloquée"), ("assistant", "ancienne"), ("user", "Et maintenant ?"), ("assistant", "Redémarrez-la [1]")]
+    )
+
+    assert draft.description == (
+        "Messages de l'employé :\n- L'imprimante est bloquée\n- Et maintenant ?\n\n"
+        "Dernière réponse d'AtlasAssist :\nRedémarrez-la [1]"
+    )
+
+
+@pytest.mark.parametrize(
+    ("flags", "priority"),
+    [
+        ({"work_blocked": True}, "high"),
+        ({"security_incident": True}, "high"),
+        ({}, "medium"),
+    ],
+)
+def test_priority_follows_the_reported_impact(model, flags: dict, priority: str) -> None:
+    model["reply"] = json.dumps({**PROPOSAL, **flags})
+
+    assert tickets.draft_ticket([("user", "Bonjour")]).priority == priority
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mon mot de passe est S3cret!",
+        "mot de passe : S3cret!",
+        "mdp=S3cret!",
+        "my password is S3cret! and it fails",
+        "Password for SAP: 'S3cret!'",
+        "lmot de passe dyali howa S3cret!",
+        "كلمة المرور هي S3cret!",
+        "كلمة السر: S3cret!",
+    ],
+)
+def test_passwords_reach_neither_the_model_nor_the_draft(model, text: str) -> None:
+    draft = tickets.draft_ticket([("user", text)])
+
+    assert "S3cret" not in model["prompt"] + draft.description
+    assert "[***]" in draft.description
+
+
+@pytest.mark.parametrize(
+    "text", ["J'ai oublié mon mot de passe Ubuntu", "How do I reset my password?", "Le mot de passe a expiré hier"]
+)
+def test_ordinary_password_questions_are_unchanged(text: str) -> None:
+    assert tickets.redact_secrets(text) == text
 
 
 def test_response_format_is_sent_only_when_requested(monkeypatch: pytest.MonkeyPatch) -> None:
