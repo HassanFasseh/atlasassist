@@ -43,6 +43,12 @@ def test_score_uses_evidence_rank_and_cited_chunk() -> None:
     assert (good["hit"], good["reciprocal_rank"], good["recall"]) == (True, 0.5, 0.5)
     assert (good["cites"], good["cites_evidence"], good["language_ok"], good["refused"]) == (True, True, True, False)
 
+    # The backend found the passage with another query, so RESULTS alone cannot identify it.
+    cited = _generation("Use the recovery mode of the system [2]", [2])
+    assert score(RECORD, RESULTS[:1], cited)["cites_evidence"] is False
+    found_elsewhere = score(RECORD, RESULTS[:1], cited, evidence_results=RESULTS)
+    assert (found_elsewhere["cites_evidence"], found_elsewhere["hit"]) == (True, False)
+
     wrong = score(RECORD, RESULTS, _generation("Utilisez le mode de secours [1]", [1]))
     assert (wrong["cites"], wrong["cites_evidence"], wrong["language_ok"]) == (True, False, False)
 

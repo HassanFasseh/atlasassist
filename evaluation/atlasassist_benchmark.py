@@ -55,14 +55,24 @@ def evidence_ranks(anchors: list[str], chunk_texts: list[str]) -> list[int | Non
     ]
 
 
-def score(record: dict[str, Any], results: list[dict[str, Any]], generation: dict[str, Any]) -> dict[str, Any]:
-    """Compute the automatic metrics of one question."""
+def score(
+    record: dict[str, Any],
+    results: list[dict[str, Any]],
+    generation: dict[str, Any],
+    evidence_results: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Compute the automatic metrics of one question.
+
+    evidence_results come from searching the expected passages themselves. They identify
+    the evidence chunks an answer may cite even when `results` missed them, as happens
+    when the backend also searches with a translated question.
+    """
 
     anchors = [item["anchor"] for item in record["evidence"]]
     ranks = evidence_ranks(anchors, [result["chunk_text"] for result in results])
     found = [rank for rank in ranks if rank]
     gold_chunks = {results[rank - 1]["chunk_id"] for rank in found}
-    for result in results:  # overlapping chunks can hold the same passage
+    for result in [*results, *(evidence_results or [])]:  # overlapping chunks can hold the same passage
         if any(evidence_ranks(anchors, [result["chunk_text"]])):
             gold_chunks.add(result["chunk_id"])
     cited = set(generation["citation_validation"]["cited_ids"])
@@ -159,13 +169,20 @@ def main(argv: list[str] | None = None) -> int:
         for record in records:
             question = record["question"]
             retrieval = _request(client, "POST", "/retrieval", json={"query": question, "top_k": RETRIEVAL_DEPTH})
+            evidence_results = [
+                result
+                for item in record["evidence"]
+                for result in _request(
+                    client, "POST", "/retrieval", json={"query": item["anchor"], "top_k": RETRIEVAL_DEPTH}
+                )["results"]
+            ]
             started = time.perf_counter()
             generation = _request(client, "POST", "/generation", json={"question": question})
             elapsed = time.perf_counter() - started
             rows.append(
                 {
                     **record,
-                    **score(record, retrieval["results"], generation),
+                    **score(record, retrieval["results"], generation, evidence_results),
                     "answer_seconds": round(elapsed, 3),
                     "answer": generation["answer"],
                 }
