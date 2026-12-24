@@ -76,7 +76,7 @@ def generate_embedding(text: str, *, model: str | None = None, base_url: str | N
     )
 
     try:
-        with urlopen(request, timeout=30) as response:
+        with urlopen(request, timeout=settings.ollama_timeout_seconds) as response:
             body = response.read()
     except (HTTPError, URLError, OSError) as exc:
         raise OllamaEmbeddingError(f"Ollama embedding request failed: {exc}") from exc

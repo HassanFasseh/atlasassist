@@ -57,8 +57,6 @@ from evaluation.schemas import (
 from evaluation.validation import load_benchmark_jsonl, load_corpus_manifest, validate_artifacts
 
 RETRIEVAL_STRATEGY = "pgvector_cosine_distance_owner_scoped_v1"
-PRODUCTION_EMBEDDING_TIMEOUT_SECONDS = 30.0
-PRODUCTION_GENERATION_TIMEOUT_SECONDS = 60.0
 CONFIG_FILENAME = "config.json"
 MANIFEST_FILENAME = "run_manifest.json"
 RAW_RESULTS_FILENAME = "raw_results.jsonl"
@@ -215,8 +213,8 @@ def resolve_experiment_config(
         ),
         timeouts=TimeoutConfig(
             request_timeout_seconds=request_timeout_seconds,
-            retrieval_timeout_seconds=PRODUCTION_EMBEDDING_TIMEOUT_SECONDS,
-            generation_timeout_seconds=PRODUCTION_GENERATION_TIMEOUT_SECONDS,
+            retrieval_timeout_seconds=app_settings.ollama_timeout_seconds,
+            generation_timeout_seconds=app_settings.ollama_timeout_seconds,
         ),
         warmup=WarmupConfig(required=warmup_required),
     )

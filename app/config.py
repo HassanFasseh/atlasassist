@@ -46,6 +46,8 @@ class Settings(DatabaseSettings):
     generation_model: str = "qwen2.5:1.5b"
     generation_prompt_id: str = PRODUCTION_PROMPT_ID
     ollama_base_url: str = "http://127.0.0.1:11434"
+    # Must cover a cold model load, which can exceed one minute on a laptop.
+    ollama_timeout_seconds: float = 180
     embedding_dimension: int = EMBEDDING_DIMENSION
     retrieval_default_top_k: int = 5
 
@@ -74,6 +76,8 @@ class Settings(DatabaseSettings):
         parsed = urlparse(candidate_base_url)
         if not parsed.scheme or not parsed.netloc:
             raise ValueError("ollama_base_url must include scheme and host")
+        if not 0 < self.ollama_timeout_seconds <= 3600:
+            raise ValueError("ollama_timeout_seconds must be between 0 and 3600")
         if self.embedding_dimension != EMBEDDING_DIMENSION:
             raise ValueError(f"embedding_dimension must be {EMBEDDING_DIMENSION}")
         if not 1 <= self.retrieval_default_top_k <= 50:

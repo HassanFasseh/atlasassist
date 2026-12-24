@@ -44,6 +44,7 @@ def _settings(prompt_id: str = PRODUCTION_PROMPT_ID) -> SimpleNamespace:
         chunk_overlap_chars=77,
         chunking_version="resolved-chunking",
         retrieval_default_top_k=9,
+        ollama_timeout_seconds=180.0,
         generation_prompt_id=prompt_id,
         jwt_secret="must-not-be-serialized",
     )

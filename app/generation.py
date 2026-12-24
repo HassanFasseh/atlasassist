@@ -47,7 +47,7 @@ def generate_answer(
     )
 
     try:
-        with urlopen(request, timeout=60) as response:
+        with urlopen(request, timeout=settings.ollama_timeout_seconds) as response:
             body = response.read()
     except (HTTPError, URLError, OSError) as exc:
         raise OllamaGenerationError(f"Ollama generation request failed: {exc}") from exc
