@@ -135,6 +135,20 @@ You therefore **do not need to run Ollama inside Docker**.
 
 ---
 
+### Recommended models for AtlasAssist
+
+`qwen3:4b-instruct` answers much better than `qwen2.5:1.5b` on the [multilingual benchmark](../evaluation/reports/atlasassist_v1/README.md). On a 4 GB GPU it only fits if the embedding model stays on the CPU. Two local variants set this up without duplicating the model files:
+
+```bash
+ollama pull qwen3:4b-instruct
+ollama create atlas-chat -f ollama/atlas-chat.Modelfile
+ollama create atlas-embed -f ollama/atlas-embed.Modelfile
+```
+
+Then set `GENERATION_MODEL=atlas-chat` and `EMBEDDING_MODEL=atlas-embed` in `.env`. `atlas-embed` is the same model as `qwen3-embedding:0.6b`, so existing documents do not need to be imported again.
+
+---
+
 # 4. Start DDRAG Backend and Database
 
 Make sure Docker Desktop is running.

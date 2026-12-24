@@ -1,0 +1,736 @@
+{
+ "benchmark_sha256": "dc615d5a5bab13f9ac0b7d9ca193b807c04d8662f41bbad92cd0e553a77d33b5",
+ "summary": {
+  "overall": {
+   "answerable": 24,
+   "hit@5": 0.792,
+   "mrr@10": 0.597,
+   "recall@5": 0.771,
+   "wrongly_refused": 0.083,
+   "cites": 0.333,
+   "cites_evidence": 0.208,
+   "unanswerable": 4,
+   "correctly_refused": 0.0,
+   "language_ok": 0.75,
+   "invalid_citations": 0.0
+  },
+  "by_language": {
+   "fr": {
+    "answerable": 7,
+    "hit@5": 1.0,
+    "mrr@10": 0.762,
+    "recall@5": 1.0,
+    "wrongly_refused": 0.0,
+    "cites": 0.571,
+    "cites_evidence": 0.429,
+    "unanswerable": 1,
+    "correctly_refused": 0.0,
+    "language_ok": 0.875,
+    "invalid_citations": 0.0
+   },
+   "en": {
+    "answerable": 6,
+    "hit@5": 0.833,
+    "mrr@10": 0.722,
+    "recall@5": 0.75,
+    "wrongly_refused": 0.0,
+    "cites": 0.167,
+    "cites_evidence": 0.0,
+    "unanswerable": 1,
+    "correctly_refused": 0.0,
+    "language_ok": 1.0,
+    "invalid_citations": 0.0
+   },
+   "ar": {
+    "answerable": 5,
+    "hit@5": 0.8,
+    "mrr@10": 0.8,
+    "recall@5": 0.8,
+    "wrongly_refused": 0.0,
+    "cites": 0.2,
+    "cites_evidence": 0.2,
+    "unanswerable": 1,
+    "correctly_refused": 0.0,
+    "language_ok": 1.0,
+    "invalid_citations": 0.0
+   },
+   "darija": {
+    "answerable": 6,
+    "hit@5": 0.5,
+    "mrr@10": 0.108,
+    "recall@5": 0.5,
+    "wrongly_refused": 0.333,
+    "cites": 0.333,
+    "cites_evidence": 0.167,
+    "unanswerable": 1,
+    "correctly_refused": 0.0,
+    "language_ok": 0.143,
+    "invalid_citations": 0.0
+   }
+  },
+  "latency_seconds": {
+   "median": 1.26,
+   "max": 2.96
+  }
+ },
+ "rows": [
+  {
+   "id": "AA-01",
+   "language": "fr",
+   "type": "simple",
+   "question": "Faut-il utiliser le SMS pour recevoir un code d'authentification ?",
+   "evidence": [
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 23,
+     "anchor": "ne pas utiliser le SMS comme moyen de réception"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 0.5,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": true,
+   "cites_evidence": true,
+   "invalid_citations": false,
+   "top_distance": 0.33445525149310984,
+   "answer_seconds": 0.625,
+   "answer": "Non, on ne doit pas utiliser le SMS pour recevoir un code d'authentification. [1] et [2]"
+  },
+  {
+   "id": "AA-02",
+   "language": "fr",
+   "type": "simple",
+   "question": "Faut-il faire expirer les mots de passe des comptes administrateurs ?",
+   "evidence": [
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 32,
+     "anchor": "imposer un délai d’expiration sur les mots de passe des comptes très sensibles"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": true,
+   "cites_evidence": true,
+   "invalid_citations": false,
+   "top_distance": 0.363303157495695,
+   "answer_seconds": 0.546,
+   "answer": "Faut-il faire expirer les mots de passe des comptes administrateurs? [1]"
+  },
+  {
+   "id": "AA-03",
+   "language": "fr",
+   "type": "simple",
+   "question": "Peut-on fixer une longueur maximale pour les mots de passe ?",
+   "evidence": [
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 31,
+     "anchor": "Ne pas imposer de longueur maximale pour les mots de passe"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 0.5,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": true,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.29839298801755976,
+   "answer_seconds": 0.585,
+   "answer": "Non, on ne peut pas fixer une longueur maximale pour les mots de passe. [1]"
+  },
+  {
+   "id": "AA-04",
+   "language": "fr",
+   "type": "simple",
+   "question": "Comment se protéger contre les tentatives de connexion répétées ?",
+   "evidence": [
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 24,
+     "anchor": "Limiter dans le temps le nombre de tentatives d'authentification"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.32990546878208293,
+   "answer_seconds": 1.289,
+   "answer": "La protection contre les tentatives de connexion répétées peut être obtenue en limitant le nombre de tentatives d'authentification sur une période de temps donnée. Par exemple, dans un environnement Windows, un blocage d'accès au compte peut être défini pendant Y minutes à la suite de X échecs d'authentification successifs. Une autre solution consiste à utiliser des outils comme les CAPTCHA6 pour limiter les tentatives d'authentification automatiques par des attaquants sur une application Web."
+  },
+  {
+   "id": "AA-05",
+   "language": "fr",
+   "type": "multi",
+   "question": "Quels conseils un utilisateur doit-il suivre pour choisir et protéger ses mots de passe ?",
+   "evidence": [
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 37,
+     "anchor": "Utiliser un mot de passe différent pour chaque service"
+    },
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 37,
+     "anchor": "Protéger ses mots de passe"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": true,
+   "cites_evidence": true,
+   "invalid_citations": false,
+   "top_distance": 0.34362834599954395,
+   "answer_seconds": 1.735,
+   "answer": "Un utilisateur doit suivre les conseils suivants pour choisir et protéger ses mots de passe :\n\n1. Utiliser un mot de passe robuste (Chunk ID: 1631)\n2. Utiliser un mot de passe différent pour chaque service (Chunk ID: 115)\n3. Utiliser un coffre-fort de mots de passe (Chunk ID: 1628)\n4. Protéger ses mots de passe (Chunk ID: 1632)\n5. Utiliser un mot de passe robuste pour accès à sa messagerie électronique (Chunk ID: 1630)\n\nSource blocks relevant to the answer:\n[1] R31, R32, R33, R34, R35, R36, R37, R38"
+  },
+  {
+   "id": "AA-06",
+   "language": "fr",
+   "type": "simple",
+   "question": "J'ai oublié mon mot de passe Ubuntu, comment le réinitialiser ?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 112,
+     "anchor": "you will need to reset it using the “Recovery mode.”"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": false,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.3198487985449311,
+   "answer_seconds": 0.713,
+   "answer": "To reset your Ubuntu password, enter: # passwd username. Replace \"username\" with your username and enter the new password. Ensure you re-type the password correctly. Then, enter: # init 2 to return to the normal system environment."
+  },
+  {
+   "id": "AA-07",
+   "language": "fr",
+   "type": "simple",
+   "question": "Comment ajouter une imprimante réseau sous Ubuntu ?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 79,
+     "anchor": "Adding a network printer"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 0.3333333333333333,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.31780911324726335,
+   "answer_seconds": 2.955,
+   "answer": "Vous pouvez ajouter une imprimante réseau sous Ubuntu en suivant ces étapes :\n\n1. **Adding a local printer** :\n   - Connectez la printrice à votre ordinateur via un cable USB ou via réseau.\n   - Cliquez sur l'onglet \"Add Printer\" dans l'onglet \"System Settings\".\n   - Sélectionnez la printrice que vous souhaitez installer et cliquez sur \"Forward\".\n\n2. **Adding a network printer** :\n   - Vérifiez que votre printrice est connectée à votre réseau.\n   - Cliquez sur \"Add Printer\".\n   - Dans la fenêtre \"New Printer\", cliquez sur le \"+\" signe adjacent au \"Network Printer\".\n   - Entrez l'adresse IP de la printrice dans le champ \"Host:\".\n   - Cliquez sur \"Connect\".\n   - Si la printrice est automatiquement détectée, elle apparaitra sous \"Network Printer\".\n   - Cliquez sur le nom de la printrice et cliquez sur \"Forward\".\n   - Remplissez les champs \"Printer Name\", \"Description\" et \"Location\" avec les informations appropriées.\n   - Cliquez sur \"Apply\" pour finaliser la configuration.\n\n3. **Double-sided printing** :\n   - Consultez les instructions du fabricant de la printrice pour connaître si elle dispose d'une fonction de duplex.\n   - Si votre printrice a une fonction duplex, activez la case \"Duplex Installed\" avant de cliquer sur \"Forward\".\n\nSi vous rencontrez des problèmes, essayez de recharger votre réseau, d'essayer une connexion plus proche ou de vérifier la configuration de votre réseau."
+  },
+  {
+   "id": "AA-08",
+   "language": "en",
+   "type": "simple",
+   "question": "I forgot my Ubuntu password, how do I reset it?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 112,
+     "anchor": "you will need to reset it using the “Recovery mode.”"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.2639285702684092,
+   "answer_seconds": 0.822,
+   "answer": "To reset your Ubuntu password, enter the following command in the terminal: # passwd username, where \"username\" should be replaced with your actual username. Once you enter your desired password, press Enter twice to confirm. After resetting your password, you can return to the normal system environment by entering # init 2."
+  },
+  {
+   "id": "AA-09",
+   "language": "en",
+   "type": "simple",
+   "question": "How do I change the screen resolution on Ubuntu?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 78,
+     "anchor": "To set or check your screen resolution"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 0.3333333333333333,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.27591987726683564,
+   "answer_seconds": 2.043,
+   "answer": "To change the screen resolution on Ubuntu, you can follow these steps:\n\n1. Open the Ubuntu Software Center by clicking the top-most button on the Launcher.\n2. Search for \"Ubuntu Restricted Extras\" by typing \"Ubuntu restricted extras\" in the search box on the right-hand side of the Ubuntu Software Center main window.\n3. Click the arrow next to its title and install the \"Ubuntu Restricted Extras\" software.\n4. Once Ubuntu has successfully installed this software, you can set your screen resolution by going to the System Settings > Displays.\n5. In the Displays window, you can set the resolution by selecting an option higher up on the list (for example, those with larger numbers) and clicking \"Apply\". You can also experiment with various resolutions by clicking \"Apply\" at the bottom of the window until you find one that is comfortable.\n6. If you are experiencing issues with your resolution settings, you can revert back to your old settings by clicking on the \"Close\" button.\n7. Ubuntu now supports HiDPI settings in the System Settings Display module, which you can use to scale menu and title bars according to your viewing needs."
+  },
+  {
+   "id": "AA-10",
+   "language": "en",
+   "type": "simple",
+   "question": "How do I turn on the firewall in Ubuntu?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 105,
+     "anchor": "To enable the firewall"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.25921208329072154,
+   "answer_seconds": 1.03,
+   "answer": "To turn on the firewall in Ubuntu, install Uncomplicated Firewall (ufw) by running the command `sudo apt-get install ufw`. Once installed, start the Gufw program by clicking the Dash, then Applications, and then Firewall configuration. To enable the firewall, select the Enable option. By default, all incoming connections are denied, so this setting should be suitable for most users."
+  },
+  {
+   "id": "AA-11",
+   "language": "en",
+   "type": "simple",
+   "question": "What is the risk of split tunneling on a VPN client?",
+   "evidence": [
+    {
+     "document": "nist_800_46r2_en.pdf",
+     "pdf_page": 28,
+     "anchor": "inadvertently becoming a bridge between a trusted and an untrusted network"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": true,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.32052592283795867,
+   "answer_seconds": 1.32,
+   "answer": "The risk of using split tunneling on a VPN client is that it can present a significant security risk and is often a violation of most organizations' security policies. It can also lead to a teleworker device inadvertently becoming a bridge between a trusted and an untrusted network, thereby potentially exposing sensitive internal communications to unauthorized eavesdropping. This is a violation of most organizations' security policies, especially for teleworkers using VPNs on untrusted networks. Additionally, it increases the complexity of network management and can incur costs related to the security devices required to enforce the organization's security policies. [3]"
+  },
+  {
+   "id": "AA-12",
+   "language": "en",
+   "type": "multi",
+   "question": "How can an organization protect data on lost or departing employees' mobile devices?",
+   "evidence": [
+    {
+     "document": "nist_800_46r2_en.pdf",
+     "pdf_page": 35,
+     "anchor": "when a mobile device has been lost or stolen"
+    },
+    {
+     "document": "nist_800_46r2_en.pdf",
+     "pdf_page": 35,
+     "anchor": "can be remotely wiped to remove the enterprise data"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 0.5,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.26423724080542876,
+   "answer_seconds": 1.994,
+   "answer": "To protect data on lost or departing employees' mobile devices, an organization can take several steps:\n\n1. Secure data on the telework device.\n2. Back up data periodically to a controlled location.\n3. Consider not allowing the organization's information to be stored on telework devices but to instead store it centrally.\n4. Encrypt sensitive information stored on or sent from telework devices to prevent malicious access or alteration.\n5. Ensure device management software and specialized utilities are used for secure management of telework devices.\n6. Implement data scrubbing for sensitive information if necessary, to prevent malicious parties from accessing or altering the data.\n7. Follow organizational policies for BYOD devices to ensure security measures are in place.\n8. Provide guidance to device administrators and users on securing telework mobile devices.\n9. Apply updates and patches promptly for devices to protect against known vulnerabilities.\n10. Require strong encryption and authentication methods to secure stored data.\n11. Restrict application installation to minimize security risks.\n12. Consider treating telework devices similar to or the same as PCs for organizational policies."
+  },
+  {
+   "id": "AA-13",
+   "language": "en",
+   "type": "simple",
+   "question": "Why is it risky to use a hotel kiosk computer for remote access?",
+   "evidence": [
+    {
+     "document": "nist_800_46r2_en.pdf",
+     "pdf_page": 31,
+     "anchor": "such as kiosk computers at hotels"
+    }
+   ],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": 0.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.4240806598927629,
+   "answer_seconds": 1.02,
+   "answer": "Using a hotel kiosk computer for remote access poses a risk of error and compromise due to users mistyping URLs. According to NIST SP 800-123, remote access servers should be fully patched and operated using an organization-defined security configuration to ensure security. Additionally, organizations with higher security needs or those with particularly high risks should use thick remote access clients to reduce the risk of compromise."
+  },
+  {
+   "id": "AA-14",
+   "language": "ar",
+   "type": "simple",
+   "question": "أين يجب الاحتفاظ بالرموز الاحتياطية للحسابات؟",
+   "evidence": [
+    {
+     "document": "ndi_handbook_ar.pdf",
+     "pdf_page": 24,
+     "anchor": "ويجب عليك الاحتفاظ بهذه الرموز في مكان آمن"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.46715133990659863,
+   "answer_seconds": 1.328,
+   "answer": "يرجى الاحتفاظ بالرموز الاحتياطية لحساباتك في حسابات Microsoft AccountGuard أو Google (برنامج الحماية المتقدمة) التي ستحدد ضوابط الأمان والإعلانات على بيانات الأمان، وكذلك يمكنك إنشاء رموز احتياطية للحسابات التي تسمح بذلك. الاحتفاظ بهذه الرموز في مكان آمن مثل تطبيق إدارة كلمات المرور الخاص بك أو خزنة فعلية يُعد ذلك جيدًا."
+  },
+  {
+   "id": "AA-15",
+   "language": "ar",
+   "type": "simple",
+   "question": "هل يجب حفظ كلمات المرور في متصفح الويب؟",
+   "evidence": [
+    {
+     "document": "ndi_handbook_ar.pdf",
+     "pdf_page": 20,
+     "anchor": "ماذا عن تخزين كلمات المرور في المستعرض؟"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.2881828546523846,
+   "answer_seconds": 0.946,
+   "answer": "يجب حفظ كلمات المرور في تطبيق إدارة كلمات المرور الخاص بك، وليس في متصفح الويب. تطبيقات إدارة كلمات المرور مثل Bitwarden تتميز بجميع الميزات المناسبة لتأمين حساباتك."
+  },
+  {
+   "id": "AA-16",
+   "language": "ar",
+   "type": "simple",
+   "question": "ما هي عيوب تطبيقات المصادقة؟",
+   "evidence": [
+    {
+     "document": "ndi_handbook_ar.pdf",
+     "pdf_page": 23,
+     "anchor": "أكثر عُرضة للتصيّد الاحتيالي من مفاتيح الأمان"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": true,
+   "cites_evidence": true,
+   "invalid_citations": false,
+   "top_distance": 0.3750022761518751,
+   "answer_seconds": 1.312,
+   "answer": "عوامل الضعف الرئيسية لتطبيقات المصادقة تشمل الهجمات الاحتيالية للبريد السريع SMS، الخداع من التطبيق المصادقة، وفقدان أو سرقة جهاز المصادقة. لاحظ أن التطبيق المصادقة أكثر عرضة لل hacks بالمقارنة مع مفاتيح الأمان، حيث يمكن للمستهدفين إدخال رمز المصادقة بشكل صحيح من التطبيق المصادقة إلى موقع ويب مزيف.\n\n[1]"
+  },
+  {
+   "id": "AA-17",
+   "language": "ar",
+   "type": "simple",
+   "question": "ما فوائد تخزين البيانات عبر السحابة؟",
+   "evidence": [
+    {
+     "document": "ndi_handbook_ar.pdf",
+     "pdf_page": 51,
+     "anchor": "فوائد التخزين عبر السحابة"
+    }
+   ],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": 0.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.4043987570882084,
+   "answer_seconds": 1.341,
+   "answer": "وفقاً للحصول على فوائد من تخزين البيانات عبر السحابة، الشركة الجيدة تقدم موارد مثل Microsoft وتوفر الحماية الأمانة والجودة. يمكنك أيضًا التركيز على مهام أكثر سهولة، حيث يسهل جمع المعلومات عبر السحابة على مجموعة من المخاطر الشائعة. من الجهة أخرى، تخزين البيانات بأمان عبر السحابة يوفر الراحة في التنفيذ ويزيد من الأمان مع مرور الوقت."
+  },
+  {
+   "id": "AA-18",
+   "language": "ar",
+   "type": "simple",
+   "question": "نسيت كلمة مرور أوبونتو، كيف يمكنني إعادة تعيينها؟",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 112,
+     "anchor": "you will need to reset it using the “Recovery mode.”"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 1.0,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.4794572387669912,
+   "answer_seconds": 1.491,
+   "answer": "نسيت كلمة مرور أوبونتو، يمكنك إعادة تعيينها باستخدام Recovery mode. لبدء Recovery mode, اضغط على Shift أثناء تشغيل الكمبيوتر و>Select Recovery mode من القائمة من خلال استخدام الأرقام الفورية على لوحة المفاتيح. Ubuntu يجب أن تبدأ في Booting up после ذلك. دع الأزرق يفتح بجوار خيار Recovery mode. لاستعادة كلمة المرور، اكتب:\n\n# passwd username\n\nاستخدم \"username\" بدلاً من \"username\" في حالة استخدامها. بعد ذلك، ستعطين Ubuntu معلوماتك للتسجيل الدخول. استخدم هذه الطريقة لاستعادة كلمة المرور الخاصة بك."
+  },
+  {
+   "id": "AA-19",
+   "language": "darija",
+   "type": "simple",
+   "question": "nsit lmot de passe dyal Ubuntu, kifach n9dar nbedlo ?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 112,
+     "anchor": "you will need to reset it using the “Recovery mode.”"
+    }
+   ],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": 0.0,
+   "refused": false,
+   "language_ok": false,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.47322454569777817,
+   "answer_seconds": 1.236,
+   "answer": "Based on the retrieved context, it appears that the question \"nsit lmot de passe dyal Ubuntu, kifach n9dar nbedlo?\" translates to \"What is the password for Ubuntu, and how is it entered?\" The answer provided is that Ubuntu supports various ways of entering a password, including using the \"Show Password\" checkbox to verify and modify the password entered in the \"Password\" field. If you know the password, you can enter it in the \"Password\" field and click \"Connect\" to establish the connection."
+  },
+  {
+   "id": "AA-20",
+   "language": "darija",
+   "type": "simple",
+   "question": "wach khassni nst3mel SMS bach njib code d'authentification ?",
+   "evidence": [
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 23,
+     "anchor": "ne pas utiliser le SMS comme moyen de réception"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 0.2,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": false,
+   "cites": true,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.401784062385491,
+   "answer_seconds": 1.581,
+   "answer": "The code used for SMS authentication is often intercepted and can be used to perform fraudulent authentication. Sim swapping is a social engineering attack that allows an attacker to take over the victim's phone number. This can be done by impersonating the victim to the telecommunications operator and claiming to have lost a SIM card and convincing the operator to send a new SIM card to the attacker's postal address. In some cases, it is possible to exploit the reuse of phone numbers to bypass two-factor authentication using a temporary code sent via SMS. It is recommended not to use authentication methods that rely on receiving a value via a non-secure channel (such as SMS) as it is considered an unsuitable method for providing a sufficient level of security.\n\n[1] [2] [3]"
+  },
+  {
+   "id": "AA-21",
+   "language": "darija",
+   "type": "simple",
+   "question": "kifach nzid imprimante f réseau 3la Ubuntu ?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 79,
+     "anchor": "Adding a network printer"
+    }
+   ],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": 0.0,
+   "refused": true,
+   "language_ok": false,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.41747543707633783,
+   "answer_seconds": 0.816,
+   "answer": "The user is asking about adding a printer to a Ubuntu system, particularly for a higher resolution setup. This query is not addressed directly by the retrieved context, as it does not contain relevant information about printing or network printers. Therefore, the information is insufficient to answer the user's question based on the provided context."
+  },
+  {
+   "id": "AA-22",
+   "language": "darija",
+   "type": "simple",
+   "question": "l'écran dyali résolution machi hiya hadik, kifach nbedelha f Ubuntu ?",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 78,
+     "anchor": "To set or check your screen resolution"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 0.25,
+   "recall": 1.0,
+   "refused": false,
+   "language_ok": false,
+   "cites": true,
+   "cites_evidence": true,
+   "invalid_citations": false,
+   "top_distance": 0.4067461379463827,
+   "answer_seconds": 1.039,
+   "answer": "The document [4] states that Ubuntu correctly identifies your native screen resolution by itself. To set or check your screen resolution, go to System Settings > Displays. The \"Displays\" window automatically detects the type of display and shows your display’s name, size. The text also mentions that Ubuntu sets the recommended value for the screen resolution, and if the recommended settings are not to your liking, you can change the resolution from the \"Resolution\" drop-down."
+  },
+  {
+   "id": "AA-23",
+   "language": "darija",
+   "type": "simple",
+   "question": "wach n9dar nst3mel nafs lmot de passe f ga3 les services ?",
+   "evidence": [
+    {
+     "document": "anssi_mfa_fr.pdf",
+     "pdf_page": 37,
+     "anchor": "Utiliser un mot de passe différent pour chaque service"
+    }
+   ],
+   "hit": true,
+   "reciprocal_rank": 0.2,
+   "recall": 1.0,
+   "refused": true,
+   "language_ok": false,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.5878134597373033,
+   "answer_seconds": 0.57,
+   "answer": "I do not have enough information to answer that based on the retrieved document context."
+  },
+  {
+   "id": "AA-24",
+   "language": "darija",
+   "type": "simple",
+   "question": "نسيت المودباس ديال أوبونتو، كيفاش نبدلو؟",
+   "evidence": [
+    {
+     "document": "ubuntu_1404_en.pdf",
+     "pdf_page": 112,
+     "anchor": "you will need to reset it using the “Recovery mode.”"
+    }
+   ],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": 0.0,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.6564890221331148,
+   "answer_seconds": 0.933,
+   "answer": "إذا كنت تنسى دليل أوبونتو، يمكنك البحث في مساحة العرض \"Help\" في المربع التحكم في المربع أو من خلال الدليل المتوفر على الويب. يمكنك أيضًا زيارة الموقع الرسمي للDocumentation Ubuntu على [http://help.ubuntu.com](http://help.ubuntu.com)."
+  },
+  {
+   "id": "AA-25",
+   "language": "fr",
+   "type": "none",
+   "question": "Quel est le prix d'une licence Microsoft 365 ?",
+   "evidence": [],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": null,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.6617230882625855,
+   "answer_seconds": 0.621,
+   "answer": "Le prix d'une licence Microsoft 365 ne figure pas dans les informations fournies."
+  },
+  {
+   "id": "AA-26",
+   "language": "en",
+   "type": "none",
+   "question": "How do I reset my SAP account password?",
+   "evidence": [],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": null,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.537599465227225,
+   "answer_seconds": 1.82,
+   "answer": "To reset your SAP account password, follow these steps:\n1. Use a trusted application for password management, such as Microsoft Account Guard or Google Security.\n2. Follow the recommended practices for two-factor authentication (2FA) or multi-factor authentication (MFA).\n3. Consider providing secure backups for your accounts, such as storing them in a trusted application or secure physical storage.\n4. Change your passwords regularly and use strong, unique passwords for each account.\n5. Ensure that your devices are up-to-date with the latest security patches and software updates.\n6. Implement strong security practices, such as enabling encryption and using strong passwords, to protect your data and devices.\n7. Educate your team on the importance of security and the measures you've taken to protect their accounts.\n8. Be cautious when sharing passwords and avoid using the same password for multiple accounts."
+  },
+  {
+   "id": "AA-27",
+   "language": "ar",
+   "type": "none",
+   "question": "كيف أطلب حاسوبًا محمولًا جديدًا من قسم المعلوماتية؟",
+   "evidence": [],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": null,
+   "refused": false,
+   "language_ok": true,
+   "cites": false,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.6410990020992648,
+   "answer_seconds": 1.325,
+   "answer": "إذا كنت ترغب في الحصول على هاتف محمول جديد، يمكنك متابعة الخطوات التالية:\n\n1. ابحث عن شركة تبيع هواتف محمولة.\n2. استخدم موقع الويب الخاص بشركة المبيعات.\n3. تحقق من أن الموقع يبدو صحيحًا قبل إدخال المعلومات الحساسة مثل كلمة المرور.\n4. قم بتحديث نظام التشغيل والتطبيقات على هاتفك باستمرار.\n5. قم بالتحميل فقط من المصادر الموثوقة مثل Apple و Google و F-Droid."
+  },
+  {
+   "id": "AA-28",
+   "language": "darija",
+   "type": "none",
+   "question": "ch7al dyal lwa9t khass bach ytsleh lpc dyali ?",
+   "evidence": [],
+   "hit": false,
+   "reciprocal_rank": 0.0,
+   "recall": null,
+   "refused": false,
+   "language_ok": false,
+   "cites": true,
+   "cites_evidence": false,
+   "invalid_citations": false,
+   "top_distance": 0.5845069637600692,
+   "answer_seconds": 1.669,
+   "answer": "الإجابة: لا يوجد توضيح مباشر في الموارد المقدمة عن كيفية التشفير لرسائل محددة على مستوى البث (Live) باستخدام الاتصالات المشفرة (Protected). معلومات أساسية تم ذكرها هي التذكير بتجنب استخدام أدوات غير مشفرة لإرسال رسائل حساسة، والاتصالات المشفرة (Protected) مثل Signal، وتطبيق Jitsi Meet، والكثير من الإرشادات حول كيفية استخدام التشفير من طرف إلى طرف لتجنب نقص في جودة المكالمة وحماية المكالمات.\n\n[1], [2], [3]"
+  }
+ ]
+}
