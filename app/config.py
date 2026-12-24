@@ -43,6 +43,8 @@ class Settings(DatabaseSettings):
     chunk_overlap_chars: int = 200
     chunking_version: str = DEFAULT_CHUNKING_VERSION
     embedding_model: str = "qwen3-embedding:0.6b"
+    # Optional variant of the same model used for imports, for example one kept on the GPU.
+    document_embedding_model: str | None = None
     generation_model: str = "qwen2.5:1.5b"
     generation_prompt_id: str = PRODUCTION_PROMPT_ID
     ollama_base_url: str = "http://127.0.0.1:11434"

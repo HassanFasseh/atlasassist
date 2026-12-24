@@ -137,15 +137,16 @@ You therefore **do not need to run Ollama inside Docker**.
 
 ### Recommended models for AtlasAssist
 
-`qwen3:4b-instruct` answers much better than `qwen2.5:1.5b` on the [multilingual benchmark](../evaluation/reports/atlasassist_v1/README.md). On a 4 GB GPU it only fits if the embedding model stays on the CPU. Two local variants set this up without duplicating the model files:
+`qwen3:4b-instruct` answers much better than `qwen2.5:1.5b` on the [multilingual benchmark](../evaluation/reports/atlasassist_v1/README.md). On a 4 GB GPU it only fits if the embedding model stays on the CPU. Local variants set this up without duplicating the model files:
 
 ```bash
 ollama pull qwen3:4b-instruct
 ollama create atlas-chat -f ollama/atlas-chat.Modelfile
 ollama create atlas-embed -f ollama/atlas-embed.Modelfile
+ollama create atlas-embed-gpu -f ollama/atlas-embed-gpu.Modelfile
 ```
 
-Then set `GENERATION_MODEL=atlas-chat` and `EMBEDDING_MODEL=atlas-embed` in `.env`. `atlas-embed` is the same model as `qwen3-embedding:0.6b`, so existing documents do not need to be imported again.
+Then set `GENERATION_MODEL=atlas-chat` and `EMBEDDING_MODEL=atlas-embed` and `DOCUMENT_EMBEDDING_MODEL=atlas-embed-gpu` in `.env`. Questions are then embedded on the CPU and imports on the GPU, where a passage took 0.04 s instead of 1.54 s. An import unloads the chat model, so the next answer is slower. Both variants are the same model as `qwen3-embedding:0.6b`, so existing documents do not need to be imported again.
 
 ---
 

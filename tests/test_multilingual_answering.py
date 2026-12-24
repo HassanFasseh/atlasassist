@@ -1,6 +1,7 @@
 """Language detection, localized prompting, the relevance limit, and generation options."""
 
 import json
+from unittest.mock import MagicMock
 
 import pytest
 from pydantic import ValidationError
@@ -8,7 +9,13 @@ from pydantic import ValidationError
 from app import answering, generation
 from app.config import Settings, get_settings
 from app.language import detect_language, reply_language
-from app.prompting import ATLASASSIST_PROMPT, ATLASASSIST_PROMPT_ID, INSUFFICIENT_INFORMATION
+from app.prompting import (
+    ATLASASSIST_PROMPT,
+    ATLASASSIST_PROMPT_ID,
+    DARIJA_TRANSLATION_PROMPT,
+    INSUFFICIENT_INFORMATION,
+    PRODUCTION_PROMPT_ID,
+)
 from app.retrieval import RetrievalResult
 
 
@@ -127,3 +134,87 @@ def test_generation_sends_bounded_options(monkeypatch: pytest.MonkeyPatch) -> No
 def test_invalid_answering_settings_are_rejected(name: str, value: float) -> None:
     with pytest.raises(ValidationError, match=name):
         Settings(jwt_secret="x" * 32, **{name: value})
+
+
+def _chunk(chunk_id: int, distance: float) -> RetrievalResult:
+    return RetrievalResult(
+        document_id=1, chunk_id=chunk_id, chunk_order=chunk_id, chunk_text=f"chunk {chunk_id}", distance=distance
+    )
+
+
+@pytest.fixture
+def darija(monkeypatch: pytest.MonkeyPatch):
+    """Answer with fake searches keyed by query, recording every model call."""
+
+    def run(question: str, searches: dict[str, list[RetrievalResult]], translation: str, prompt=ATLASASSIST_PROMPT_ID):
+        calls: list[tuple[str, str]] = []
+
+        def generate(system: str, user: str) -> str:
+            calls.append((system, user))
+            return translation if system == DARIJA_TRANSLATION_PROMPT else "Réponse [1]"
+
+        monkeypatch.setattr(get_settings(), "generation_prompt_id", prompt)
+        monkeypatch.setattr(get_settings(), "retrieval_max_distance", 0.6)
+        monkeypatch.setattr(answering, "generate_answer", generate)
+        monkeypatch.setattr(
+            answering,
+            "retrieve_chunks",
+            lambda session, user, query, top_k=None: type("Response", (), {"results": searches[query]})(),
+        )
+        return answering.answer_question(None, None, question, top_k=2), calls
+
+    return run
+
+
+DARIJA_QUESTION = "kifach nched screenshot ?"
+
+
+def test_darija_search_keeps_the_closest_chunks_of_both_queries(darija) -> None:
+    searches = {
+        DARIJA_QUESTION: [_chunk(1, 0.5), _chunk(2, 0.7)],
+        "Comment faire une capture ?": [_chunk(3, 0.2), _chunk(1, 0.3)],
+    }
+    answer, calls = darija(DARIJA_QUESTION, searches, " Comment faire une capture ?\n")
+
+    assert [source.chunk_id for source in answer.sources] == [3, 1]
+    assert len(calls) == 2
+    assert DARIJA_QUESTION in calls[1][1] and "Comment faire une capture" not in calls[1][1]
+
+
+def test_translation_can_pass_the_relevance_limit(darija) -> None:
+    searches = {DARIJA_QUESTION: [_chunk(1, 0.7)], "capture": [_chunk(1, 0.4)]}
+
+    assert darija(DARIJA_QUESTION, searches, "capture")[0].context_available
+    assert not darija(DARIJA_QUESTION, {**searches, "capture": [_chunk(1, 0.65)]}, "capture")[0].context_available
+
+
+def test_blank_translation_keeps_the_original_search(darija) -> None:
+    answer, _ = darija(DARIJA_QUESTION, {DARIJA_QUESTION: [_chunk(1, 0.5)]}, "  ")
+
+    assert [source.chunk_id for source in answer.sources] == [1]
+
+
+@pytest.mark.parametrize(
+    ("question", "prompt"),
+    [("Comment faire une capture ?", ATLASASSIST_PROMPT_ID), (DARIJA_QUESTION, PRODUCTION_PROMPT_ID)],
+)
+def test_other_questions_and_the_original_prompt_are_not_translated(darija, question: str, prompt: str) -> None:
+    _, calls = darija(question, {question: [_chunk(1, 0.5)]}, "unused", prompt)
+
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(("configured", "expected"), [(None, None), ("", None), ("atlas-embed-gpu", "atlas-embed-gpu")])
+def test_imports_can_use_their_own_embedding_model(monkeypatch, configured, expected) -> None:
+    from app import embeddings
+
+    chunk = type("FakeChunk", (), {"chunk_text": "text", "embedding": None})()
+    session = MagicMock()
+    session.query.return_value.filter_by.return_value.order_by.return_value.all.return_value = [chunk]
+    used: list[str | None] = []
+    monkeypatch.setattr(get_settings(), "document_embedding_model", configured)
+    monkeypatch.setattr(embeddings, "generate_embedding", lambda text, *, model, base_url: used.append(model) or [0.0])
+
+    embeddings.embed_document_chunks(session, type("FakeDocument", (), {"id": 1})())
+
+    assert used == [expected]

@@ -57,6 +57,9 @@ ANSWER_COMPLETENESS_PROMPT = SYSTEM_PROMPT.replace(
 )
 
 
+DARIJA_TRANSLATION_PROMPT = """Translate the Moroccan Darija question (Latin letters with digits, or Arabic letters, often mixed with French) into one short, clear French question. Keep product names and technical terms. Do not answer it. Output only the French question.
+Vocabulary: kifach = comment, wach = est-ce que, chno = quoi, ch7al = combien, fin = où, nsit = j'ai oublié, bghit = je veux, khass = il faut, dyal = de, makhdamch = ne fonctionne pas, nbeddel = changer, nzid = ajouter, n7eyed = supprimer."""
+
 ATLASASSIST_PROMPT = """You are AtlasAssist, an IT service desk assistant. You answer only from the numbered sources you are given.
 
 Rules:
@@ -190,6 +193,7 @@ __all__ = [
     "ANSWER_COMPLETENESS_PROMPT",
     "ANSWER_COMPLETENESS_PROMPT_ID",
     "ATLASASSIST_PROMPT_ID",
+    "DARIJA_TRANSLATION_PROMPT",
     "INSUFFICIENT_INFORMATION",
     "PRODUCTION_PROMPT_ID",
     "PromptDefinition",

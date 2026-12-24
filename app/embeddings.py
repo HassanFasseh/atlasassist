@@ -119,6 +119,7 @@ def embed_document_chunks(
     if not chunks:
         return []
 
+    model = model or get_settings().document_embedding_model or None
     for chunk in chunks:
         if not chunk.chunk_text:
             continue
