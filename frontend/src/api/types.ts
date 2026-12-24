@@ -44,6 +44,7 @@ export interface ChatMessageResponse {
   role: "user" | "assistant";
   content: string;
   created_at: string;
+  sources: QuerySourceResponse[];
 }
 
 export interface QuerySourceResponse {
@@ -52,6 +53,10 @@ export interface QuerySourceResponse {
   chunk_id: number;
   chunk_order: number;
   distance: number;
+  document_name: string | null;
+  page_start: number | null;
+  page_end: number | null;
+  excerpt: string | null;
 }
 
 export interface ChatQuestionResponse {

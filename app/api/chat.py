@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.answering import GroundedAnswer, answer_question
 from app.auth.dependencies import get_current_user
 from app.context import ContextSource
-from app.db.models import ChatMessage, ChatQuery, ChatSession, QuerySource, User
+from app.db.models import ChatMessage, ChatQuery, ChatSession, Chunk, QuerySource, User
 from app.db.session import get_db
 from app.embeddings import EmbeddingValidationError, OllamaEmbeddingError
 from app.generation import OllamaGenerationError
@@ -19,6 +19,7 @@ from app.retrieval import RetrievalValidationError
 
 router = APIRouter(prefix="/chat", tags=["chat"])
 CHAT_TITLE_MAX_LENGTH = 120
+SOURCE_EXCERPT_MAX_LENGTH = 300
 
 
 class ChatSessionResponse(BaseModel):
@@ -52,6 +53,20 @@ class ChatMessageCreate(BaseModel):
     content: str = Field(min_length=1)
 
 
+class QuerySourceResponse(BaseModel):
+    """Public source metadata preserved from M9 attribution."""
+
+    citation_id: int
+    document_id: int
+    chunk_id: int
+    chunk_order: int
+    distance: float
+    document_name: str | None = None
+    page_start: int | None = None
+    page_end: int | None = None
+    excerpt: str | None = None
+
+
 class ChatMessageResponse(BaseModel):
     """Public representation of a persisted chat message."""
 
@@ -61,6 +76,7 @@ class ChatMessageResponse(BaseModel):
     role: Literal["user", "assistant"]
     content: str
     created_at: datetime
+    sources: list[QuerySourceResponse] = Field(default_factory=list)
 
 
 class ChatQuestionRequest(BaseModel):
@@ -75,16 +91,6 @@ class ChatQuestionRequest(BaseModel):
         if not normalized:
             raise ValueError("question must not be blank")
         return normalized
-
-
-class QuerySourceResponse(BaseModel):
-    """Public source metadata preserved from M9 attribution."""
-
-    citation_id: int
-    document_id: int
-    chunk_id: int
-    chunk_order: int
-    distance: float
 
 
 class ChatQuestionResponse(BaseModel):
@@ -116,6 +122,22 @@ def _title_from_question(question: str) -> str:
 
     normalized = " ".join(question.split())
     return normalized[:CHAT_TITLE_MAX_LENGTH]
+
+
+def _source_response(source: QuerySource | ContextSource, chunk_text: str | None) -> QuerySourceResponse:
+    """Build public source metadata with a bounded excerpt of the cited chunk."""
+
+    return QuerySourceResponse(
+        citation_id=source.citation_id,
+        document_id=source.document_id,
+        chunk_id=source.chunk_id,
+        chunk_order=source.chunk_order,
+        distance=source.distance,
+        document_name=source.document_name,
+        page_start=source.page_start,
+        page_end=source.page_end,
+        excerpt=chunk_text.strip()[:SOURCE_EXCERPT_MAX_LENGTH] if chunk_text else None,
+    )
 
 
 @router.post("/sessions", response_model=ChatSessionResponse, status_code=status.HTTP_201_CREATED)
@@ -218,16 +240,39 @@ def list_messages(
     session_id: int,
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_db)],
-) -> list[ChatMessage]:
-    """List messages from one chat session owned by the authenticated user."""
+) -> list[ChatMessageResponse]:
+    """List messages, with their sources, from one chat session owned by the user."""
 
     chat_session = _owned_session(session, current_user, session_id)
-    return (
+    messages = (
         session.query(ChatMessage)
         .filter_by(session_id=chat_session.id)
         .order_by(ChatMessage.id.asc())
         .all()
     )
+    # The excerpt is read from the chunk, so deleting a document also removes its text here.
+    source_rows = (
+        session.query(ChatQuery.assistant_message_id, QuerySource, Chunk.chunk_text)
+        .join(QuerySource, QuerySource.query_id == ChatQuery.id)
+        .outerjoin(Chunk, Chunk.id == QuerySource.chunk_id)
+        .filter(ChatQuery.session_id == chat_session.id)
+        .order_by(QuerySource.citation_id.asc())
+        .all()
+    )
+    sources_by_message: dict[int, list[QuerySourceResponse]] = {}
+    for message_id, source, chunk_text in source_rows:
+        sources_by_message.setdefault(message_id, []).append(_source_response(source, chunk_text))
+
+    return [
+        ChatMessageResponse(
+            id=message.id,
+            role=message.role,
+            content=message.content,
+            created_at=message.created_at,
+            sources=sources_by_message.get(message.id, []),
+        )
+        for message in messages
+    ]
 
 
 def _mark_query_failed(session: Session, query: ChatQuery) -> None:
@@ -302,6 +347,9 @@ def submit_question(
             chunk_id=source.chunk_id,
             chunk_order=source.chunk_order,
             distance=source.distance,
+            document_name=source.document_name,
+            page_start=source.page_start,
+            page_end=source.page_end,
         )
         for source in answer.sources
     ]
@@ -315,16 +363,7 @@ def submit_question(
         assistant_message_id=assistant_message.id,
         answer=answer.answer,
         context_available=answer.context_available,
-        sources=[
-            QuerySourceResponse(
-                citation_id=source.citation_id,
-                document_id=source.document_id,
-                chunk_id=source.chunk_id,
-                chunk_order=source.chunk_order,
-                distance=source.distance,
-            )
-            for source in answer.sources
-        ],
+        sources=[_source_response(source, source.chunk_text) for source in answer.sources],
         citation_validation=answer.citation_validation,
     )
 

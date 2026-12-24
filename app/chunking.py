@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
+from collections.abc import Sequence
+
 from sqlalchemy.orm import Session
 
 from app.db.models import Chunk, Document
@@ -56,6 +59,20 @@ def chunk_text(
     return chunks
 
 
+def chunk_page_range(
+    chunk_index: int,
+    chunk_length: int,
+    page_starts: Sequence[int],
+    *,
+    chunk_size: int,
+    overlap: int,
+) -> tuple[int, int]:
+    """Return the 1-based first and last PDF pages covered by a `chunk_text` chunk."""
+
+    start = chunk_index * (chunk_size - overlap)
+    return bisect_right(page_starts, start), bisect_right(page_starts, start + chunk_length - 1)
+
+
 def persist_document_chunks(
     session: Session,
     document: Document,
@@ -63,6 +80,7 @@ def persist_document_chunks(
     chunk_size: int = DEFAULT_CHUNK_SIZE_CHARS,
     overlap: int = DEFAULT_CHUNK_OVERLAP_CHARS,
     chunking_version: str = DEFAULT_CHUNKING_VERSION,
+    page_starts: Sequence[int] | None = None,
 ) -> list[Chunk]:
     """Persist deterministic chunks for one eligible document.
 
@@ -85,6 +103,12 @@ def persist_document_chunks(
     session.query(Chunk).filter_by(document_id=document.id).delete(synchronize_session=False)
 
     chunks = chunk_text(document.extracted_text, chunk_size=chunk_size, overlap=overlap)
+    pages = [
+        chunk_page_range(index, len(chunk), page_starts, chunk_size=chunk_size, overlap=overlap)
+        if page_starts
+        else (None, None)
+        for index, chunk in enumerate(chunks)
+    ]
     records = [
         Chunk(
             document_id=document.id,
@@ -93,6 +117,8 @@ def persist_document_chunks(
             chunk_size_chars=chunk_size,
             chunk_overlap_chars=overlap,
             chunking_version=chunking_version,
+            page_start=pages[index][0],
+            page_end=pages[index][1],
         )
         for index, chunk in enumerate(chunks)
     ]

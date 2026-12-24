@@ -23,7 +23,7 @@ import {
 } from "./application-information";
 import { createChatSession, deleteChatSession, listChatMessages, listChatSessions, renameChatSession, submitQuestion } from "./api/chat";
 import { ApiError, isUnauthorized } from "./api/client";
-import type { ChatMessageResponse, ChatQuestionResponse, ChatSessionResponse } from "./api/types";
+import type { ChatMessageResponse, ChatSessionResponse, QuerySourceResponse } from "./api/types";
 import { useAuth } from "./use-auth";
 import { WorkspaceNavigation } from "./WorkspaceNavigation";
 
@@ -35,25 +35,27 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
 }
 
-function SourceList({ response }: { response: ChatQuestionResponse }) {
-  if (!response.context_available) {
-    return <Text mt="3" color="muted" fontSize="sm">No retrieved context was available for this answer.</Text>;
-  }
+function sourceTitle(source: QuerySourceResponse): string {
+  const name = source.document_name ?? `Document ${source.document_id}`;
+  if (source.page_start === null || source.page_end === null) return name;
+  return source.page_start === source.page_end
+    ? `${name} · page ${source.page_start}`
+    : `${name} · pages ${source.page_start}–${source.page_end}`;
+}
 
-  if (response.sources.length === 0) {
-    return <Text mt="3" color="muted" fontSize="sm">No source metadata was returned for this answer.</Text>;
+function SourceList({ sources }: { sources: QuerySourceResponse[] }) {
+  if (sources.length === 0) {
+    return <Text mt="3" color="muted" fontSize="sm">No retrieved context was available for this answer.</Text>;
   }
 
   return (
     <Box as="section" aria-label="Answer sources" mt="4" pt="4" borderTopWidth="1px" borderColor="border">
       <Text as="h3" mb="2" color="muted" fontSize="sm" fontWeight="700">Sources</Text>
       <VStack align="stretch" gap="2">
-        {response.sources.map((source) => (
+        {sources.map((source) => (
           <Box key={source.citation_id} px="3" py="2" bg="background" borderLeftWidth="2px" borderColor="primary" overflowWrap="anywhere">
-            <Text fontSize="sm" fontWeight="600">[{source.citation_id}] Document {source.document_id}</Text>
-            <Text mt="1" color="muted" fontSize="xs">
-              Chunk {source.chunk_id} · Order {source.chunk_order} · Distance {source.distance.toFixed(4)}
-            </Text>
+            <Text fontSize="sm" fontWeight="600">[{source.citation_id}] {sourceTitle(source)}</Text>
+            {source.excerpt && <Text mt="1" color="muted" fontSize="xs" dir="auto">{source.excerpt}</Text>}
           </Box>
         ))}
       </VStack>
@@ -167,14 +169,14 @@ function MobileChatSidebar({ open, onClose, onOpenDocuments, sessions, selectedS
   return <Dialog.Root open={open} onOpenChange={(details) => !details.open && onClose()}><Dialog.Backdrop /><Dialog.Positioner justifyContent="flex-start"><Dialog.Content h="100dvh" maxW="19rem" borderRadius="0" bg="surface" borderColor="border"><Dialog.Header><Flex align="center" justify="space-between"><Dialog.Title fontFamily="heading" fontWeight="500">DDRAG</Dialog.Title><Dialog.CloseTrigger asChild><IconButton aria-label="Close chat sidebar" title="Close chat sidebar" variant="ghost"><X size={18} /></IconButton></Dialog.CloseTrigger></Flex></Dialog.Header><Dialog.Body display="flex" flexDirection="column" minH="0" px="0"><Box px="1.5rem" pb="4"><WorkspaceNavigation activeWorkspace="chat" onSelect={(workspace) => { onClose(); if (workspace === "documents") onOpenDocuments(); }} /></Box><Flex flex="1" minH="0" direction="column" borderTopWidth="1px" borderColor="border" px="1.5rem" pt="4"><Flex justify="space-between" align="center" mb="3"><Box><Text fontWeight="700">Chats</Text><Text color="muted" fontSize="xs">Your conversations</Text></Box><IconButton aria-label="New chat" title="New chat" size="sm" variant="ghost" onClick={onCreateSession}><Plus size={18} /></IconButton></Flex><ChatSessionList sessions={sessions} selectedSessionId={selectedSessionId} isLoading={isLoadingSessions} onSelect={(sessionId) => { onSelectSession(sessionId); onClose(); }} onRename={onRename} onDelete={onDelete} /></Flex></Dialog.Body></Dialog.Content></Dialog.Positioner></Dialog.Root>;
 }
 
-function Message({ message, response }: { message: ChatMessageResponse; response?: ChatQuestionResponse }) {
+function Message({ message }: { message: ChatMessageResponse }) {
   const isUser = message.role === "user";
   return (
     <Flex justify={isUser ? "end" : "start"}>
       <Card.Root maxW={{ base: "100%", md: "82%" }} bg={isUser ? "teal.700" : "surface"} color={isUser ? "white" : "text"} borderColor={isUser ? "teal.700" : "border"}>
         <Card.Body gap="0" px="4" py="3">
           <Text whiteSpace="pre-wrap" overflowWrap="anywhere">{message.content}</Text>
-          {!isUser && response && <SourceList response={response} />}
+          {!isUser && <SourceList sources={message.sources} />}
           {!isUser && <CopyAnswerButton content={message.content} />}
         </Card.Body>
       </Card.Root>
@@ -187,7 +189,6 @@ export function ChatWorkspace({ onOpenDocuments }: ChatWorkspaceProps) {
   const [sessions, setSessions] = useState<ChatSessionResponse[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [messages, setMessages] = useState<ChatMessageResponse[]>([]);
-  const [responsesByMessageId, setResponsesByMessageId] = useState<Record<number, ChatQuestionResponse>>({});
   const [applicationInformation, setApplicationInformation] = useState<ApplicationInformation | null>(null);
   const [question, setQuestion] = useState("");
   const [isLoadingSessions, setIsLoadingSessions] = useState(true);
@@ -214,7 +215,6 @@ export function ChatWorkspace({ onOpenDocuments }: ChatWorkspaceProps) {
     try {
       const loadedMessages = await listChatMessages(token, sessionId);
       setMessages(loadedMessages);
-      setResponsesByMessageId({});
     } catch (requestError) {
       if (isUnauthorized(requestError)) logout();
       else setError(errorMessage(requestError, "Unable to load this chat."));
@@ -238,7 +238,6 @@ export function ChatWorkspace({ onOpenDocuments }: ChatWorkspaceProps) {
         void listChatMessages(token, initialSession.id)
           .then((loadedMessages) => {
             setMessages(loadedMessages);
-            setResponsesByMessageId({});
           })
           .catch((requestError: unknown) => {
             if (isUnauthorized(requestError)) handleUnauthorized();
@@ -277,7 +276,6 @@ export function ChatWorkspace({ onOpenDocuments }: ChatWorkspaceProps) {
       if (selectedSessionId === session.id) {
         setSelectedSessionId(null);
         setMessages([]);
-        setResponsesByMessageId({});
         setApplicationInformation(null);
         setQuestion("");
       }
@@ -324,17 +322,13 @@ export function ChatWorkspace({ onOpenDocuments }: ChatWorkspaceProps) {
     }
     setApplicationInformation(null);
     try {
-      const response = await submitQuestion(token, selectedSessionId, submittedQuestion);
+      await submitQuestion(token, selectedSessionId, submittedQuestion);
       const [updatedMessages, updatedSessions] = await Promise.all([
         listChatMessages(token, selectedSessionId),
         listChatSessions(token),
       ]);
       setMessages(updatedMessages);
       setSessions(updatedSessions);
-      setResponsesByMessageId((currentResponses) => ({
-        ...currentResponses,
-        [response.assistant_message_id]: response,
-      }));
     } catch (requestError) {
       if (isUnauthorized(requestError)) logout();
       else {
@@ -363,7 +357,7 @@ export function ChatWorkspace({ onOpenDocuments }: ChatWorkspaceProps) {
           {success && <Box mb="4" px="3" py="2" borderLeftWidth="3px" borderColor="success" bg="surface" aria-live="polite"><Text color="success" fontSize="sm">{success}</Text></Box>}
           {selectedSessionId === null ? <Flex flex="1" align="center" justify="center" minH="16rem" direction="column" gap="3" textAlign="center"><Text fontWeight="600">Choose a conversation to begin</Text><Text color="muted" fontSize="sm">Create a chat to ask questions grounded in your uploaded documents.</Text><Button colorPalette="teal" onClick={createSession}><Plus size={18} /> New chat</Button></Flex> : <>
             <VStack flex="1" minH="0" overflowY="auto" align="stretch" justify={messages.length === 0 && !isLoadingMessages ? "center" : "start"} gap="4" pr="1">
-              {isLoadingMessages ? <Flex align="center" justify="center" minH="12rem" gap="3" color="muted" role="status"><Spinner size="sm" /> Loading conversation</Flex> : messages.length === 0 ? <ApplicationInformationPanel onChoosePrompt={setQuestion} /> : messages.map((message) => <Message key={message.id} message={message} response={responsesByMessageId[message.id]} />)}
+              {isLoadingMessages ? <Flex align="center" justify="center" minH="12rem" gap="3" color="muted" role="status"><Spinner size="sm" /> Loading conversation</Flex> : messages.length === 0 ? <ApplicationInformationPanel onChoosePrompt={setQuestion} /> : messages.map((message) => <Message key={message.id} message={message} />)}
               {applicationInformation && <ApplicationInformationExchange information={applicationInformation} />}
               {isSubmitting && <Flex align="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Finding an answer in your documents</Flex>}
             </VStack>

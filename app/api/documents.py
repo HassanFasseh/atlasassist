@@ -18,7 +18,7 @@ from app.config import get_settings
 from app.db.models import Document, User
 from app.db.session import get_db
 from app.embeddings import EmbeddingValidationError, OllamaEmbeddingError, embed_document_chunks
-from app.extraction import ExtractionError, extract_text
+from app.extraction import ExtractionError, extract_document
 from app.storage import delete_document_file, generate_storage_filename, save_document_file, sha256_bytes
 
 router = APIRouter(prefix="/documents", tags=["documents"])
@@ -248,7 +248,8 @@ async def create_document(
         ) from None
 
     try:
-        document.extracted_text = extract_text(document.content_type, uploaded_bytes)
+        extracted = extract_document(document.content_type, uploaded_bytes)
+        document.extracted_text = extracted.text
         document.extraction_error = None
         document.status = "ready"
     except ExtractionError as error:
@@ -263,6 +264,7 @@ async def create_document(
                 chunk_size=settings.chunk_size_chars,
                 overlap=settings.chunk_overlap_chars,
                 chunking_version=settings.chunking_version,
+                page_starts=extracted.page_starts,
             )
             embed_document_chunks(session, document)
         except Exception as error:

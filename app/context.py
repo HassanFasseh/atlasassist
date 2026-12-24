@@ -18,6 +18,9 @@ class ContextSource:
     chunk_order: int
     chunk_text: str
     distance: float
+    document_name: str | None = None
+    page_start: int | None = None
+    page_end: int | None = None
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,9 @@ def assemble_context(results: Sequence[RetrievalResult]) -> ContextBundle:
             chunk_order=result.chunk_order,
             chunk_text=result.chunk_text.strip(),
             distance=float(result.distance),
+            document_name=result.document_name,
+            page_start=result.page_start,
+            page_end=result.page_end,
         )
         ordered_sources.append(source)
         blocks.append(

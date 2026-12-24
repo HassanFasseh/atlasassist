@@ -1,6 +1,6 @@
 """Persistent retrieval-source metadata for chat queries."""
 
-from sqlalchemy import Float, ForeignKey, UniqueConstraint
+from sqlalchemy import Float, ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -25,5 +25,8 @@ class QuerySource(Base):
     chunk_id: Mapped[int] = mapped_column(nullable=False)
     chunk_order: Mapped[int] = mapped_column(nullable=False)
     distance: Mapped[float] = mapped_column(Float(), nullable=False)
+    document_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    page_start: Mapped[int | None] = mapped_column(nullable=True)
+    page_end: Mapped[int | None] = mapped_column(nullable=True)
 
     query: Mapped["ChatQuery"] = relationship(back_populates="sources")

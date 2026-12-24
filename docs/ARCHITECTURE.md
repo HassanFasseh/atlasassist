@@ -239,6 +239,8 @@ processing
 failed
 ```
 
+A PDF without any extractable text, such as a scan, is marked `failed`.
+
 Extraction errors are represented using controlled, safe error messages rather than exposing parser tracebacks or filesystem information.
 
 ---
@@ -384,7 +386,7 @@ Chunks without embeddings are excluded from vector search.
 
 Results are ordered by cosine distance, with chunk ID used as a deterministic tie-breaker.
 
-There is currently no relevance-distance threshold: retrieval returns up to the requested top-K nearest owned chunks. PDF extraction joins page text into normalized document text, and persisted retrieval records do not retain the originating PDF page number.
+There is currently no relevance-distance threshold: retrieval returns up to the requested top-K nearest owned chunks. PDF extraction joins page text into normalized document text while recording page offsets, so each PDF chunk stores the first and last page it covers (`page_start`, `page_end`, 1-based position in the file). These are null for other formats and for documents ingested before this was added.
 
 Each retrieved result contains metadata such as:
 
@@ -475,6 +477,8 @@ retrieval_distance
 Citation validation checks whether cited ordinal identifiers correspond to sources actually supplied to the model.
 
 This is syntactic provenance validation: it detects missing or out-of-range citation identifiers but does not by itself prove that every generated claim is semantically supported by the cited text.
+
+The chat API additionally returns `document_name`, `page_start`, `page_end`, and a bounded `excerpt`, both with a new answer and in the message history. Names and pages are stored with the answer; excerpts are read from the chunk and disappear when its document is deleted. `/retrieval` and `/generation` responses are unchanged because the evaluation runner validates them strictly.
 
 The frontend displays only source metadata returned by the backend. It does not invent document names, page numbers, source text, or citations.
 

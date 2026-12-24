@@ -30,6 +30,8 @@ class Chunk(Base):
     chunk_size_chars: Mapped[int] = mapped_column(nullable=False)
     chunk_overlap_chars: Mapped[int] = mapped_column(nullable=False)
     chunking_version: Mapped[str] = mapped_column(String(64), nullable=False, default="ddrag-chunking-v1")
+    page_start: Mapped[int | None] = mapped_column(nullable=True)
+    page_end: Mapped[int | None] = mapped_column(nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(1024), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

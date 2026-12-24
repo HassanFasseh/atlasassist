@@ -28,6 +28,9 @@ class RetrievalResult:
     chunk_order: int
     chunk_text: str
     distance: float
+    document_name: str | None = None
+    page_start: int | None = None
+    page_end: int | None = None
 
 
 @dataclass(frozen=True)
@@ -87,7 +90,7 @@ def retrieve_chunks(
     distance_expression = Chunk.embedding.cosine_distance(query_vector)
     rows = (
         candidates_query
-        .add_columns(distance_expression.label("distance"))
+        .add_columns(distance_expression.label("distance"), Document.original_filename)
         .order_by(distance_expression.asc(), Chunk.id.asc())
         .limit(requested_top_k)
         .all()
@@ -99,8 +102,11 @@ def retrieve_chunks(
             chunk_order=chunk.chunk_order,
             chunk_text=chunk.chunk_text,
             distance=float(distance),
+            document_name=document_name,
+            page_start=chunk.page_start,
+            page_end=chunk.page_end,
         )
-        for chunk, distance in rows
+        for chunk, distance, document_name in rows
     ]
     duration_ms = round((perf_counter() - started) * 1000, 2)
     diagnostics = RetrievalDiagnostics(

@@ -81,7 +81,17 @@ def test_owned_question_persists_completed_query_answer_and_sources(monkeypatch:
     body = response.json()
     assert body["answer"] == "DDRAG is a document-grounded chat system. [1]"
     assert body["sources"] == [
-        {"citation_id": 1, "document_id": 7, "chunk_id": 11, "chunk_order": 0, "distance": 0.1}
+        {
+            "citation_id": 1,
+            "document_id": 7,
+            "chunk_id": 11,
+            "chunk_order": 0,
+            "distance": 0.1,
+            "document_name": None,
+            "page_start": None,
+            "page_end": None,
+            "excerpt": "DDRAG is a document-grounded chat system.",
+        }
     ]
     assert len(calls) == 1
     assert calls[0][1].id == user_id
