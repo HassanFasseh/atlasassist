@@ -153,13 +153,23 @@ This ownership model is enforced at the API and database levels.
 
 For example:
 
-* document queries are filtered by the authenticated user
-* retrieval only considers chunks belonging to the authenticated user
+* document queries return the authenticated user's documents and the shared ones
+* retrieval only considers chunks from those same documents
 * chat sessions are user-scoped
 * messages are accessed through owned sessions
 * query sources belong to queries within owned sessions
 
-This prevents users from using resource identifiers to access another user's data.
+This prevents users from using resource identifiers to access another user's private data.
+
+### Roles and shared documents
+
+Every account has a role, `employee` (the default at registration) or `technician`. Registration never accepts a role; an administrator assigns it from the backend:
+
+```bash
+docker compose exec backend python -m app.set_role EMAIL technician
+```
+
+Technicians may upload a document with `shared=true`. Everyone can then read it and retrieve its content. Technicians can delete any shared document; private documents stay visible to their owner only.
 
 ---
 
@@ -350,7 +360,7 @@ This avoids introducing a separate vector database for the current system and ke
 
 DDRAG performs semantic retrieval using PostgreSQL pgvector cosine distance.
 
-The current retrieval configuration uses `qwen3-embedding:0.6b` with 1024-dimensional vectors, 1000-character chunks with 200-character overlap, and an owner-scoped top-K of 5. These are runtime architecture defaults, not claims that the embedding, chunking, or top-K values are optimal.
+The current retrieval configuration uses `qwen3-embedding:0.6b` with 1024-dimensional vectors, 1000-character chunks with 200-character overlap, and a top-K of 5 over owned and shared documents. These are runtime architecture defaults, not claims that the embedding, chunking, or top-K values are optimal.
 
 The retrieval flow is:
 
@@ -363,7 +373,7 @@ Query Embedding
       ↓
 pgvector Cosine Similarity Search
       ↓
-Owner-scoped Chunks
+Owned and Shared Chunks
       ↓
 Top-K Results
 ```
@@ -376,10 +386,10 @@ top_k = 5
 
 The API allows a bounded request-level `top_k` value.
 
-Retrieval is always scoped to the authenticated user:
+Retrieval is always scoped to the authenticated user's documents and the shared ones:
 
 ```sql
-WHERE document.user_id = authenticated_user_id
+WHERE document.user_id = authenticated_user_id OR document.is_shared
 ```
 
 Chunks without embeddings are excluded from vector search.
@@ -805,7 +815,7 @@ DDRAG uses PostgreSQL as both the relational database and vector store. This kee
 
 ## Synchronous document processing
 
-Document extraction, chunking, and embedding currently occur during the upload workflow. This keeps state transitions and failure handling explicit without job infrastructure. It also makes upload latency depend on document size and local model speed; production-scale ingestion would move this work to an idempotent background queue.
+Document extraction, chunking, and embedding currently occur during the upload workflow. This keeps state transitions and failure handling explicit without job infrastructure. The upload route runs in a worker thread, so other requests are still served. Upload latency depends on document size and local model speed; production-scale ingestion would move this work to an idempotent background queue.
 
 ## Separate retrieval and generation layers
 

@@ -6,6 +6,7 @@ export interface Credentials {
 export interface PublicUser {
   id: number;
   email: string;
+  role: "employee" | "technician";
   created_at: string;
 }
 
@@ -23,6 +24,7 @@ export interface DocumentResponse {
   file_size_bytes: number;
   sha256_digest: string;
   status: string;
+  is_shared: boolean;
   created_at: string;
 }
 

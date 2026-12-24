@@ -46,6 +46,7 @@ class PublicUser(BaseModel):
 
     id: int
     email: str
+    role: str
     created_at: datetime
 
 

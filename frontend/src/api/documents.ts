@@ -5,9 +5,10 @@ export function listDocuments(token: string): Promise<DocumentResponse[]> {
   return apiRequest<DocumentResponse[]>("/documents", { token });
 }
 
-export function uploadDocument(token: string, file: File): Promise<DocumentResponse> {
+export function uploadDocument(token: string, file: File, shared: boolean): Promise<DocumentResponse> {
   const formData = new FormData();
   formData.append("file", file);
+  if (shared) formData.append("shared", "true");
   return apiRequest<DocumentResponse>("/documents", {
     method: "POST",
     body: formData,

@@ -136,4 +136,4 @@ def test_current_user_returns_only_public_fields() -> None:
     response = client.get("/auth/me", headers={"Authorization": f"Bearer {token}"})
 
     assert response.status_code == 200
-    assert set(response.json()) == {"id", "email", "created_at"}
+    assert set(response.json()) == {"id", "email", "role", "created_at"}

@@ -39,7 +39,7 @@ function DocumentStatus({ status }: { status: string }) {
   );
 }
 
-function DocumentActions({ document, onView, onDelete }: { document: DocumentResponse; onView: () => void; onDelete: () => void }) {
+function DocumentActions({ document, canDelete, onView, onDelete }: { document: DocumentResponse; canDelete: boolean; onView: () => void; onDelete: () => void }) {
   return (
     <Menu.Root positioning={{ placement: "bottom-end" }}>
       <Menu.Trigger asChild>
@@ -48,7 +48,7 @@ function DocumentActions({ document, onView, onDelete }: { document: DocumentRes
       <Menu.Positioner>
         <Menu.Content>
           <Menu.Item value="view" onClick={onView}><Eye size={16} /> View document</Menu.Item>
-          <Menu.Item value="delete" color="error" onClick={onDelete}><Trash2 size={16} /> Delete document</Menu.Item>
+          {canDelete && <Menu.Item value="delete" color="error" onClick={onDelete}><Trash2 size={16} /> Delete document</Menu.Item>}
         </Menu.Content>
       </Menu.Positioner>
     </Menu.Root>
@@ -173,6 +173,8 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
   const { logout, token, user } = useAuth();
   const [documents, setDocuments] = useState<DocumentResponse[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isShared, setIsShared] = useState(false);
+  const isTechnician = user?.role === "technician";
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -212,7 +214,7 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
     setError(null);
     setSuccess(null);
     try {
-      const document = await uploadDocument(token, selectedFile);
+      const document = await uploadDocument(token, selectedFile, isTechnician && isShared);
       setDocuments((currentDocuments) => [document, ...currentDocuments]);
       setSuccess(`${document.original_filename} finished processing with status ${document.status}.`);
       setSelectedFile(null);
@@ -293,6 +295,14 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
                     <FileUp size={18} /> Upload
                   </Button>
                 </Flex>
+                {isTechnician && (
+                  <Text asChild display="flex" alignItems="center" gap="2" mt="3" fontSize="sm">
+                    <label>
+                      <input type="checkbox" checked={isShared} disabled={isUploading} onChange={(event) => setIsShared(event.target.checked)} />
+                      Share with all employees
+                    </label>
+                  </Text>
+                )}
               </form>
               <Text id="document-help" mt="3" color="muted" fontSize="sm">PDF, TXT, Markdown, or DOCX. Maximum 10 MB.</Text>
               <Box id="document-feedback" mt="3" aria-live="polite" aria-atomic="true">
@@ -323,8 +333,9 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
                       </Text>
                     </Box>
                     <Flex align="center" gap="2" flexShrink="0">
+                      {document.is_shared && <Badge colorPalette="blue" variant="subtle">Shared</Badge>}
                       <DocumentStatus status={document.status} />
-                      <DocumentActions document={document} onView={() => void viewDocument(document)} onDelete={() => { setDeleteError(null); setDocumentPendingDeletion(document); }} />
+                      <DocumentActions document={document} canDelete={document.user_id === user?.id || (document.is_shared && isTechnician)} onView={() => void viewDocument(document)} onDelete={() => { setDeleteError(null); setDocumentPendingDeletion(document); }} />
                     </Flex>
                   </Flex>
                 ))}

@@ -7,15 +7,17 @@ from datetime import datetime
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import exc as sqlalchemy_exc
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
 from app.chunking import persist_document_chunks
 from app.config import get_settings
 from app.db.models import Document, User
+from app.db.models.user import ROLE_TECHNICIAN
 from app.db.session import get_db
 from app.embeddings import EmbeddingValidationError, OllamaEmbeddingError, embed_document_chunks
 from app.extraction import ExtractionError, extract_document
@@ -52,6 +54,7 @@ class DocumentResponse(BaseModel):
     file_size_bytes: int
     sha256_digest: str
     status: str
+    is_shared: bool
     created_at: datetime
 
 
@@ -64,16 +67,36 @@ class DocumentTextResponse(BaseModel):
     extraction_error: str | None
 
 
+def _find_document(
+    session: Session, current_user: User, document_id: int, *, include_shared: bool
+) -> Document:
+    """Load a document the user owns or, when allowed, one that is shared."""
+
+    document = (
+        session.query(Document)
+        .filter_by(id=document_id, user_id=current_user.id)
+        .one_or_none()
+    )
+    if document is None and include_shared:
+        document = session.query(Document).filter_by(id=document_id, is_shared=True).one_or_none()
+    if document is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Document not found",
+        )
+    return document
+
+
 @router.get("", response_model=list[DocumentResponse])
 async def list_documents(
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_db)],
 ) -> list[Document]:
-    """List all documents belonging to the authenticated user."""
+    """List the authenticated user's documents and the shared ones."""
 
     return (
         session.query(Document)
-        .filter_by(user_id=current_user.id)
+        .filter(or_(Document.user_id == current_user.id, Document.is_shared.is_(True)))
         .order_by(Document.created_at.desc())
         .all()
     )
@@ -85,18 +108,9 @@ async def get_document(
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_db)],
 ) -> Document:
-    """Return one document owned by the authenticated user."""
+    """Return one document owned by the authenticated user or shared."""
 
-    document = (
-        session.query(Document)
-        .filter_by(id=document_id, user_id=current_user.id)
-        .one_or_none()
-    )
-    if document is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Document not found",
-        )
+    document = _find_document(session, current_user, document_id, include_shared=True)
     return document
 
 
@@ -106,18 +120,9 @@ async def get_document_text(
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_db)],
 ) -> Document:
-    """Return extraction status and text for one document owned by the authenticated user."""
+    """Return extraction status and text for one owned or shared document."""
 
-    document = (
-        session.query(Document)
-        .filter_by(id=document_id, user_id=current_user.id)
-        .one_or_none()
-    )
-    if document is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Document not found",
-        )
+    document = _find_document(session, current_user, document_id, include_shared=True)
     return document
 
 
@@ -127,18 +132,14 @@ async def delete_document(
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_db)],
 ) -> None:
-    """Delete one document owned by the authenticated user and its stored file."""
+    """Delete an owned document, or any shared one for technicians, and its stored file."""
 
-    document = (
-        session.query(Document)
-        .filter_by(id=document_id, user_id=current_user.id)
-        .one_or_none()
+    document = _find_document(
+        session,
+        current_user,
+        document_id,
+        include_shared=getattr(current_user, "role", None) == ROLE_TECHNICIAN,
     )
-    if document is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Document not found",
-        )
 
     storage_path = document.storage_path
     session.delete(document)
@@ -147,12 +148,23 @@ async def delete_document(
 
 
 @router.post("", response_model=DocumentResponse, status_code=status.HTTP_201_CREATED)
-async def create_document(
+def create_document(
     file: Annotated[UploadFile, File(...)],
     current_user: Annotated[User, Depends(get_current_user)],
     session: Annotated[Session, Depends(get_db)],
+    shared: Annotated[bool, Form()] = False,
 ) -> Document:
-    """Upload and persist a document for the authenticated user."""
+    """Upload and persist a document; only technicians may share it with everyone.
+
+    This is a plain function so FastAPI runs it in a worker thread: extraction and
+    embedding block, and would otherwise freeze every other request.
+    """
+
+    if shared and current_user.role != ROLE_TECHNICIAN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only technicians can share documents",
+        )
 
     if file.filename is None:
         raise HTTPException(
@@ -166,7 +178,7 @@ async def create_document(
             detail="Unsupported document type",
         )
 
-    uploaded_bytes = await file.read()
+    uploaded_bytes = file.file.read()
     if len(uploaded_bytes) == 0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -215,6 +227,7 @@ async def create_document(
         file_size_bytes=len(uploaded_bytes),
         sha256_digest=digest,
         status="processing",
+        is_shared=shared,
     )
 
     try:

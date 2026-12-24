@@ -1,10 +1,11 @@
-"""Owner-scoped vector retrieval for persisted document chunks."""
+"""Vector retrieval over a user's own chunks and the shared documents."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from time import perf_counter
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -70,7 +71,7 @@ def retrieve_chunks(
     *,
     top_k: int | None = None,
 ) -> RetrievalResponse:
-    """Embed a query and retrieve its nearest owned chunks."""
+    """Embed a query and retrieve its nearest owned or shared chunks."""
 
     normalized_query = query.strip()
     if not normalized_query:
@@ -84,7 +85,10 @@ def retrieve_chunks(
     candidates_query = (
         session.query(Chunk)
         .join(Document, Chunk.document_id == Document.id)
-        .filter(Document.user_id == current_user.id, Chunk.embedding.is_not(None))
+        .filter(
+            or_(Document.user_id == current_user.id, Document.is_shared.is_(True)),
+            Chunk.embedding.is_not(None),
+        )
     )
     candidates_considered = candidates_query.count()
     distance_expression = Chunk.embedding.cosine_distance(query_vector)
