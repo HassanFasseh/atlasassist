@@ -54,6 +54,7 @@ from app.db.session import engine
 
 
 APPLICATION_TABLES = (
+	"tickets",
 	"query_sources",
 	"chat_queries",
 	"chat_messages",

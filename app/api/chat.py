@@ -104,7 +104,7 @@ class ChatQuestionResponse(BaseModel):
     citation_validation: dict[str, object]
 
 
-def _owned_session(session: Session, current_user: User, session_id: int) -> ChatSession:
+def owned_session(session: Session, current_user: User, session_id: int) -> ChatSession:
     """Load a chat session only when it belongs to the authenticated user."""
 
     chat_session = (
@@ -177,7 +177,7 @@ def get_session(
 ) -> ChatSession:
     """Return one chat session owned by the authenticated user."""
 
-    return _owned_session(session, current_user, session_id)
+    return owned_session(session, current_user, session_id)
 
 
 @router.patch("/sessions/{session_id}", response_model=ChatSessionResponse)
@@ -189,7 +189,7 @@ def update_session_title(
 ) -> ChatSession:
     """Rename one chat session owned by the authenticated user."""
 
-    chat_session = _owned_session(session, current_user, session_id)
+    chat_session = owned_session(session, current_user, session_id)
     chat_session.title = request.title
     chat_session.title_is_manual = True
     session.commit()
@@ -205,7 +205,7 @@ def delete_session(
 ) -> None:
     """Delete one chat session owned by the authenticated user."""
 
-    chat_session = _owned_session(session, current_user, session_id)
+    chat_session = owned_session(session, current_user, session_id)
     session.delete(chat_session)
     session.commit()
 
@@ -223,7 +223,7 @@ def create_message(
 ) -> ChatMessage:
     """Persist a message in a chat session owned by the authenticated user."""
 
-    chat_session = _owned_session(session, current_user, session_id)
+    chat_session = owned_session(session, current_user, session_id)
     message = ChatMessage(
         session_id=chat_session.id,
         role=request.role,
@@ -243,7 +243,7 @@ def list_messages(
 ) -> list[ChatMessageResponse]:
     """List messages, with their sources, from one chat session owned by the user."""
 
-    chat_session = _owned_session(session, current_user, session_id)
+    chat_session = owned_session(session, current_user, session_id)
     messages = (
         session.query(ChatMessage)
         .filter_by(session_id=chat_session.id)
@@ -295,7 +295,7 @@ def submit_question(
 ) -> ChatQuestionResponse:
     """Persist and answer a question in a chat session owned by the current user."""
 
-    chat_session = _owned_session(session, current_user, session_id)
+    chat_session = owned_session(session, current_user, session_id)
     if not chat_session.title_is_manual and not chat_session.messages:
         chat_session.title = _title_from_question(request.question)
     user_message = ChatMessage(
@@ -376,5 +376,6 @@ __all__ = [
     "ChatSessionResponse",
     "ChatSessionTitleUpdate",
     "QuerySourceResponse",
+    "owned_session",
     "router",
 ]

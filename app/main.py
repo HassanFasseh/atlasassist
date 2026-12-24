@@ -12,6 +12,7 @@ from app.api.chat import router as chat_router
 from app.api.documents import router as documents_router
 from app.api.generation import router as generation_router
 from app.api.retrieval import router as retrieval_router
+from app.api.tickets import router as tickets_router
 from app.config import get_settings
 from app.logging_config import configure_logging, log_request, request_id_context
 
@@ -62,6 +63,7 @@ app.include_router(chat_router)
 app.include_router(documents_router)
 app.include_router(retrieval_router)
 app.include_router(generation_router)
+app.include_router(tickets_router)
 
 
 @app.get("/health")

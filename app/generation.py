@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -19,8 +20,9 @@ def generate_answer(
     *,
     model: str | None = None,
     base_url: str | None = None,
+    response_format: dict[str, Any] | None = None,
 ) -> str:
-    """Generate a grounded answer through Ollama's chat API."""
+    """Generate a grounded answer, or JSON matching a schema, through Ollama's chat API."""
 
     settings = get_settings()
     resolved_model = (model or settings.generation_model).strip()
@@ -43,6 +45,8 @@ def generate_answer(
             "num_predict": settings.generation_max_tokens,
         },
     }
+    if response_format is not None:
+        payload["format"] = response_format
     request = Request(
         f"{resolved_base_url}/api/chat",
         data=json.dumps(payload).encode("utf-8"),
