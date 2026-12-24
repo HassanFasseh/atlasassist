@@ -14,3 +14,7 @@ body {
   outline: 3px solid var(--chakra-colors-primary);
   outline-offset: 3px;
 }
+
+html.dark {
+  color-scheme: dark;
+}

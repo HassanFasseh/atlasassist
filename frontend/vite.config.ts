@@ -12,6 +12,7 @@ export default defineConfig({
       "/documents": backendTarget,
       "/generation": backendTarget,
       "/retrieval": backendTarget,
+      "/tickets": backendTarget,
     },
   },
 });

@@ -4,26 +4,22 @@ export interface ApplicationInformation {
 }
 
 const applicationInformationByQuestion: Record<string, string> = {
-  "what is ddrag": "DDRAG stands for Drag, Drop, Retrieve, Augment, Generate. It is a document-based Retrieval-Augmented Generation application that answers questions using content retrieved from your uploaded documents.",
-  "what is this app": "DDRAG is a document-based Retrieval-Augmented Generation application. Upload documents, then ask questions to receive answers grounded in retrieved document content with source metadata.",
-  "who created this": "DDRAG was created by Dino Rey Barliso as a portfolio project.",
-  "what can i do here": "You can upload PDF, TXT, Markdown, and DOCX documents. DDRAG processes them, retrieves relevant content for your questions, generates grounded answers, and displays the source metadata used for each new answer.",
-  "how does this application work": "DDRAG processes your uploaded documents into searchable content. When you ask a question, it retrieves relevant document content, generates an answer from that context, and displays the actual source metadata returned by the retrieval workflow.",
-  "what types of documents can i upload": "DDRAG accepts PDF, TXT, Markdown, and DOCX documents up to 10 MB.",
+  "qu'est-ce qu'atlasassist": "AtlasAssist aide les employés à résoudre leurs problèmes informatiques. Il cherche dans les documents du support et répond en citant ses sources.",
+  "que puis-je faire ici": "Poser une question en français, en anglais, en arabe ou en darija, vérifier les documents cités, puis préparer un ticket si le problème persiste. Le ticket n'est créé qu'après votre confirmation.",
+  "qui a créé cette application": "AtlasAssist est une adaptation de DDRAG, un projet open source créé par Dino Rey Barliso et publié sous licence MIT.",
 };
 
 export const applicationInformationPrompts = [
-  "What is DDRAG?",
-  "What can I do here?",
-  "How does this application work?",
+  "Qu'est-ce qu'AtlasAssist ?",
+  "Que puis-je faire ici ?",
+  "Qui a créé cette application ?",
 ] as const;
 
 function normalizeQuestion(question: string): string {
-  return question.trim().toLowerCase().replace(/[?!.]+$/, "").replace(/\s+/g, " ");
+  return question.trim().toLowerCase().replace(/’/g, "'").replace(/[\s?!.]+$/, "").replace(/\s+/g, " ");
 }
 
 export function getApplicationInformation(question: string): ApplicationInformation | null {
-  const normalizedQuestion = normalizeQuestion(question);
-  const answer = applicationInformationByQuestion[normalizedQuestion];
+  const answer = applicationInformationByQuestion[normalizeQuestion(question)];
   return answer ? { question: question.trim(), answer } : null;
 }

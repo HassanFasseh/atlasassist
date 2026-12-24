@@ -188,7 +188,7 @@ def create_document(
     if len(uploaded_bytes) > settings.max_upload_size_bytes:
         raise HTTPException(
             status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail="Uploaded file exceeds the 10 MB size limit",
+            detail=f"Uploaded file exceeds the {settings.max_upload_size_bytes / 1024 / 1024:g} MB size limit",
         )
 
     digest = sha256_bytes(uploaded_bytes)

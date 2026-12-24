@@ -69,3 +69,19 @@ export interface ChatQuestionResponse {
   sources: QuerySourceResponse[];
   citation_validation: Record<string, unknown>;
 }
+
+export interface TicketContent {
+  title: string;
+  description: string;
+  category: "account" | "hardware" | "software" | "network" | "security" | "other";
+  priority: "low" | "medium" | "high";
+}
+
+export interface TicketResponse extends TicketContent {
+  id: number;
+  status: "draft" | "created";
+  created_at: string;
+  confirmed_at: string | null;
+  requester_email: string;
+  is_mine: boolean;
+}

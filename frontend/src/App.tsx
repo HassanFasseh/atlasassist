@@ -24,17 +24,20 @@ import { deleteDocument, getDocumentText, listDocuments, uploadDocument } from "
 import type { DocumentResponse, DocumentTextResponse } from "./api/types";
 import { useColorMode } from "./use-color-mode";
 import { useAuth } from "./use-auth";
-import { WorkspaceNavigation } from "./WorkspaceNavigation";
+import { TicketWorkspace } from "./TicketWorkspace";
+import { WorkspaceNavigation, type Workspace } from "./WorkspaceNavigation";
 
 function errorMessage(error: unknown, fallback: string): string {
   return error instanceof ApiError ? error.message : fallback;
 }
 
+const statusLabels: Record<string, string> = { ready: "Prêt", failed: "Échec", processing: "En cours", uploaded: "Envoyé" };
+
 function DocumentStatus({ status }: { status: string }) {
   const colorPalette = status === "ready" ? "green" : status === "failed" ? "red" : "orange";
   return (
-    <Badge colorPalette={colorPalette} variant="subtle" textTransform="capitalize">
-      {status}
+    <Badge colorPalette={colorPalette} variant="subtle">
+      {statusLabels[status] ?? status}
     </Badge>
   );
 }
@@ -43,12 +46,12 @@ function DocumentActions({ document, canDelete, onView, onDelete }: { document: 
   return (
     <Menu.Root positioning={{ placement: "bottom-end" }}>
       <Menu.Trigger asChild>
-        <IconButton aria-label={`Actions for ${document.original_filename}`} title="Document actions" size="sm" variant="ghost"><MoreHorizontal size={18} /></IconButton>
+        <IconButton aria-label={`Actions pour ${document.original_filename}`} title="Actions du document" size="sm" variant="ghost"><MoreHorizontal size={18} /></IconButton>
       </Menu.Trigger>
       <Menu.Positioner>
         <Menu.Content>
-          <Menu.Item value="view" onClick={onView}><Eye size={16} /> View document</Menu.Item>
-          {canDelete && <Menu.Item value="delete" color="error" onClick={onDelete}><Trash2 size={16} /> Delete document</Menu.Item>}
+          <Menu.Item value="view" onClick={onView}><Eye size={16} /> Voir le texte</Menu.Item>
+          {canDelete && <Menu.Item value="delete" color="error" onClick={onDelete}><Trash2 size={16} /> Supprimer</Menu.Item>}
         </Menu.Content>
       </Menu.Positioner>
     </Menu.Root>
@@ -63,9 +66,9 @@ function DocumentTextDialog({ document, content, error, isLoading, onClose }: { 
         <Dialog.Content maxW="48rem" maxH={{ base: "calc(100dvh - 2rem)", md: "42rem" }} bg="surface" borderColor="border">
           <Dialog.Header><Dialog.Title fontFamily="heading" fontWeight="500" overflowWrap="anywhere">{document?.original_filename ?? "Document"}</Dialog.Title></Dialog.Header>
           <Dialog.Body overflowY="auto">
-            {isLoading ? <Flex minH="12rem" align="center" justify="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Loading extracted text</Flex> : error ? <Text color="error" role="alert">{error}</Text> : content?.extracted_text ? <Text whiteSpace="pre-wrap" overflowWrap="anywhere" fontSize="sm" lineHeight="tall">{content.extracted_text}</Text> : <Box py="6"><Text fontWeight="600">No extracted text is available</Text><Text mt="1" color="muted" fontSize="sm">{content?.extraction_error ?? "This document does not contain text DDRAG can display."}</Text></Box>}
+            {isLoading ? <Flex minH="12rem" align="center" justify="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Chargement du texte</Flex> : error ? <Text color="error" role="alert">{error}</Text> : content?.extracted_text ? <Text dir="auto" whiteSpace="pre-wrap" overflowWrap="anywhere" fontSize="sm" lineHeight="tall">{content.extracted_text}</Text> : <Box py="6"><Text fontWeight="600">Aucun texte disponible</Text><Text mt="1" color="muted" fontSize="sm">{content?.extraction_error ?? "Ce document ne contient pas de texte lisible."}</Text></Box>}
           </Dialog.Body>
-          <Dialog.Footer><Button variant="outline" onClick={onClose}>Close</Button></Dialog.Footer>
+          <Dialog.Footer><Button variant="outline" onClick={onClose}>Fermer</Button></Dialog.Footer>
         </Dialog.Content>
       </Dialog.Positioner>
     </Dialog.Root>
@@ -78,9 +81,9 @@ function DeleteDocumentDialog({ document, isDeleting, error, onClose, onConfirm 
       <Dialog.Backdrop />
       <Dialog.Positioner px={{ base: "1rem", md: "2rem" }}>
         <Dialog.Content maxW="28rem" bg="surface" borderColor="border">
-          <Dialog.Header><Dialog.Title fontFamily="heading" fontWeight="500">Delete document?</Dialog.Title></Dialog.Header>
-          <Dialog.Body><Text>Delete <Text as="span" fontWeight="700" overflowWrap="anywhere">{document?.original_filename}</Text> from your library?</Text><Text mt="3" color="muted" fontSize="sm">This removes the stored document and its processed content. This action cannot be undone.</Text>{error && <Text mt="3" color="error" fontSize="sm" role="alert">{error}</Text>}</Dialog.Body>
-          <Dialog.Footer><Button variant="outline" disabled={isDeleting} onClick={onClose}>Cancel</Button><Button colorPalette="red" loading={isDeleting} disabled={isDeleting} onClick={onConfirm}><Trash2 size={17} /> Delete</Button></Dialog.Footer>
+          <Dialog.Header><Dialog.Title fontFamily="heading" fontWeight="500">Supprimer le document ?</Dialog.Title></Dialog.Header>
+          <Dialog.Body><Text>Supprimer <Text as="span" fontWeight="700" overflowWrap="anywhere">{document?.original_filename}</Text> de la bibliothèque ?</Text><Text mt="3" color="muted" fontSize="sm">Le fichier et son contenu indexé seront effacés. Cette action est irréversible.</Text>{error && <Text mt="3" color="error" fontSize="sm" role="alert">{error}</Text>}</Dialog.Body>
+          <Dialog.Footer><Button variant="outline" disabled={isDeleting} onClick={onClose}>Annuler</Button><Button colorPalette="red" loading={isDeleting} disabled={isDeleting} onClick={onConfirm}><Trash2 size={17} /> Supprimer</Button></Dialog.Footer>
         </Dialog.Content>
       </Dialog.Positioner>
     </Dialog.Root>
@@ -102,7 +105,7 @@ function AuthScreen() {
     try {
       await (mode === "login" ? login({ email, password }) : register({ email, password }));
     } catch (requestError) {
-      setError(errorMessage(requestError, "Unable to reach DDRAG. Check that the backend is running."));
+      setError(errorMessage(requestError, "AtlasAssist est injoignable. Vérifiez que le serveur est démarré."));
     } finally {
       setIsSubmitting(false);
     }
@@ -114,22 +117,22 @@ function AuthScreen() {
         <Card.Body gap="6">
           <VStack align="start" gap="2">
             <Text color="secondary" fontSize="sm" fontWeight="700" textTransform="uppercase" letterSpacing="0.08em">
-              Document-grounded answers
+              Assistant du support informatique
             </Text>
             <Heading fontFamily="heading" fontSize="3xl" fontWeight="500">
-              {mode === "login" ? "Welcome back" : "Create your workspace"}
+              {mode === "login" ? "Connexion" : "Créer un compte"}
             </Heading>
-            <Text color="muted">{mode === "login" ? "Sign in to manage your documents." : "Start with an account for your documents."}</Text>
+            <Text color="muted">{mode === "login" ? "Connectez-vous pour poser vos questions." : "Un compte suffit pour poser vos questions."}</Text>
           </VStack>
 
           <form onSubmit={submit}>
             <VStack align="stretch" gap="4">
               <Box>
-                <Text asChild display="block" mb="1.5" fontSize="sm" fontWeight="600"><label htmlFor="email">Email address</label></Text>
+                <Text asChild display="block" mb="1.5" fontSize="sm" fontWeight="600"><label htmlFor="email">Adresse e-mail</label></Text>
                 <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={Boolean(error)} aria-describedby={error ? "auth-error" : undefined} required />
               </Box>
               <Box>
-                <Text asChild display="block" mb="1.5" fontSize="sm" fontWeight="600"><label htmlFor="password">Password</label></Text>
+                <Text asChild display="block" mb="1.5" fontSize="sm" fontWeight="600"><label htmlFor="password">Mot de passe</label></Text>
                 <Input
                   id="password"
                   type="password"
@@ -144,13 +147,13 @@ function AuthScreen() {
               </Box>
               {error && <Text id="auth-error" color="error" fontSize="sm" role="alert">{error}</Text>}
               <Button type="submit" colorPalette="teal" loading={isSubmitting} disabled={isSubmitting}>
-                {mode === "login" ? "Sign in" : "Create account"}
+                {mode === "login" ? "Se connecter" : "Créer le compte"}
               </Button>
             </VStack>
           </form>
 
           <Text color="muted" fontSize="sm">
-            {mode === "login" ? "New to DDRAG?" : "Already have an account?"}{" "}
+            {mode === "login" ? "Pas encore de compte ?" : "Déjà un compte ?"}{" "}
             <Button
               variant="plain"
               color="primary"
@@ -160,7 +163,7 @@ function AuthScreen() {
                 setError(null);
               }}
             >
-              {mode === "login" ? "Create an account" : "Sign in"}
+              {mode === "login" ? "Créer un compte" : "Se connecter"}
             </Button>
           </Text>
         </Card.Body>
@@ -169,14 +172,15 @@ function AuthScreen() {
   );
 }
 
-function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
+function DocumentWorkspace({ onNavigate }: { onNavigate: (workspace: Workspace) => void }) {
   const { logout, token, user } = useAuth();
   const [documents, setDocuments] = useState<DocumentResponse[]>([]);
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isShared, setIsShared] = useState(false);
   const isTechnician = user?.role === "technician";
   const [isLoading, setIsLoading] = useState(true);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadingName, setUploadingName] = useState<string | null>(null);
+  const isUploading = uploadingName !== null;
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [viewedDocument, setViewedDocument] = useState<DocumentResponse | null>(null);
@@ -195,37 +199,45 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
       .then(setDocuments)
       .catch((requestError: unknown) => {
         if (isUnauthorized(requestError)) handleUnauthorized();
-        else setError(errorMessage(requestError, "Unable to load documents. Check that the backend is running."));
+        else setError(errorMessage(requestError, "Impossible de charger les documents. Vérifiez que le serveur est démarré."));
       })
       .finally(() => setIsLoading(false));
   }, [token]);
 
   function selectFile(event: ChangeEvent<HTMLInputElement>) {
-    setSelectedFile(event.target.files?.[0] ?? null);
+    setSelectedFiles(Array.from(event.target.files ?? []));
     setError(null);
     setSuccess(null);
   }
 
   async function submitUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!token || !selectedFile) return;
-    const form = event.currentTarget;
-    setIsUploading(true);
+    if (!token || selectedFiles.length === 0) return;
+    const input = event.currentTarget.elements.namedItem("document") as HTMLInputElement;
+    const failures: string[] = [];
+    let imported = 0;
     setError(null);
     setSuccess(null);
-    try {
-      const document = await uploadDocument(token, selectedFile, isTechnician && isShared);
-      setDocuments((currentDocuments) => [document, ...currentDocuments]);
-      setSuccess(`${document.original_filename} finished processing with status ${document.status}.`);
-      setSelectedFile(null);
-      const input = form.elements.namedItem("document") as HTMLInputElement;
-      input.value = "";
-    } catch (requestError) {
-      if (isUnauthorized(requestError)) logout();
-      else setError(errorMessage(requestError, "Unable to upload the document. Check that the backend is running."));
-    } finally {
-      setIsUploading(false);
+    for (const file of selectedFiles) {
+      setUploadingName(file.name);
+      try {
+        const document = await uploadDocument(token, file, isTechnician && isShared);
+        setDocuments((currentDocuments) => [document, ...currentDocuments]);
+        if (document.status === "ready") imported += 1;
+        else failures.push(`${file.name} : aucun texte exploitable, ou erreur de traitement.`);
+      } catch (requestError) {
+        if (isUnauthorized(requestError)) {
+          logout();
+          return;
+        }
+        failures.push(`${file.name} : ${errorMessage(requestError, "le serveur est injoignable.")}`);
+      }
     }
+    setUploadingName(null);
+    setSelectedFiles([]);
+    input.value = "";
+    if (imported > 0) setSuccess(imported === 1 ? "1 document est prêt." : `${imported} documents sont prêts.`);
+    if (failures.length > 0) setError(failures.join("\n"));
   }
 
   async function viewDocument(document: DocumentResponse) {
@@ -238,7 +250,7 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
       setDocumentText(await getDocumentText(token, document.id));
     } catch (requestError) {
       if (isUnauthorized(requestError)) logout();
-      else setDocumentTextError(errorMessage(requestError, "Unable to load the extracted text."));
+      else setDocumentTextError(errorMessage(requestError, "Impossible de charger le texte."));
     } finally {
       setIsLoadingDocumentText(false);
     }
@@ -253,25 +265,25 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
       await deleteDocument(token, document.id);
       setDocuments((currentDocuments) => currentDocuments.filter((currentDocument) => currentDocument.id !== document.id));
       setDocumentPendingDeletion(null);
-      setSuccess(`${document.original_filename} was deleted.`);
+      setSuccess(`${document.original_filename} a été supprimé.`);
     } catch (requestError) {
       if (isUnauthorized(requestError)) logout();
-      else setDeleteError(errorMessage(requestError, "Unable to delete this document."));
+      else setDeleteError(errorMessage(requestError, "Impossible de supprimer ce document."));
     } finally {
       setIsDeletingDocument(false);
     }
   }
 
   return (
-    <Flex flex="1" direction={{ base: "column", md: "row" }}>
-      <WorkspaceNavigation activeWorkspace="documents" onSelect={(workspace) => workspace === "chat" && onOpenChat()} />
+    <Flex flex="1" minH="0" overflowY="auto" direction={{ base: "column", md: "row" }}>
+      <WorkspaceNavigation activeWorkspace="documents" onSelect={onNavigate} />
 
       <Box as="main" flex="1" minW="0" px={{ base: "1.25rem", md: "3rem" }} py={{ base: "2.5rem", md: "4rem" }}>
         <VStack align="stretch" gap="8" maxW="52rem">
           <Box>
-            <Text color="secondary" fontSize="sm" fontWeight="700" textTransform="uppercase" letterSpacing="0.08em">Workspace</Text>
-            <Heading mt="2" fontFamily="heading" fontSize={{ base: "3xl", md: "4xl" }} fontWeight="500">Your documents</Heading>
-            <Text mt="2" color="muted" overflowWrap="anywhere">Signed in as {user?.email}</Text>
+            <Text color="secondary" fontSize="sm" fontWeight="700" textTransform="uppercase" letterSpacing="0.08em">Base documentaire</Text>
+            <Heading mt="2" fontFamily="heading" fontSize={{ base: "3xl", md: "4xl" }} fontWeight="500">Documents</Heading>
+            <Text mt="2" color="muted" overflowWrap="anywhere">Connecté en tant que {user?.email}</Text>
           </Box>
 
           <Card.Root borderColor="border" bg="surface" boxShadow="xs">
@@ -279,11 +291,12 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
               <form onSubmit={submitUpload}>
                 <Flex direction={{ base: "column", sm: "row" }} align={{ base: "stretch", sm: "end" }} gap="3">
                   <Box flex="1">
-                    <Text asChild display="block" mb="1.5" fontSize="sm" fontWeight="600"><label htmlFor="document">Add a document</label></Text>
+                    <Text asChild display="block" mb="1.5" fontSize="sm" fontWeight="600"><label htmlFor="document">Ajouter des documents</label></Text>
                     <Input
                       id="document"
                       name="document"
                       type="file"
+                      multiple
                       accept=".pdf,.txt,.md,.docx,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                       onChange={selectFile}
                       disabled={isUploading}
@@ -291,37 +304,37 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
                       required
                     />
                   </Box>
-                  <Button type="submit" colorPalette="teal" loading={isUploading} disabled={!selectedFile || isUploading}>
-                    <FileUp size={18} /> Upload
+                  <Button type="submit" colorPalette="teal" loading={isUploading} disabled={selectedFiles.length === 0 || isUploading}>
+                    <FileUp size={18} /> Importer
                   </Button>
                 </Flex>
                 {isTechnician && (
                   <Text asChild display="flex" alignItems="center" gap="2" mt="3" fontSize="sm">
                     <label>
                       <input type="checkbox" checked={isShared} disabled={isUploading} onChange={(event) => setIsShared(event.target.checked)} />
-                      Share with all employees
+                      Partager avec tous les employés
                     </label>
                   </Text>
                 )}
               </form>
-              <Text id="document-help" mt="3" color="muted" fontSize="sm">PDF, TXT, Markdown, or DOCX. Maximum 10 MB.</Text>
+              <Text id="document-help" mt="3" color="muted" fontSize="sm">PDF, TXT, Markdown ou DOCX. Vous pouvez en choisir plusieurs.</Text>
               <Box id="document-feedback" mt="3" aria-live="polite" aria-atomic="true">
-                {isUploading && <Text color="muted" fontSize="sm">Uploading and processing your document. This may take a moment.</Text>}
+                {isUploading && <Text color="muted" fontSize="sm">Import de {uploadingName} en cours. Cela peut prendre une minute.</Text>}
                 {success && <Text color="success" fontSize="sm">{success}</Text>}
-                {error && <Text color="error" fontSize="sm" role="alert">{error}</Text>}
+                {error && <Text color="error" fontSize="sm" whiteSpace="pre-line" role="alert">{error}</Text>}
               </Box>
             </Card.Body>
           </Card.Root>
 
           <Box>
             <Flex align="baseline" justify="space-between" gap="4">
-              <Heading fontFamily="heading" fontSize="2xl" fontWeight="500">Library</Heading>
+              <Heading fontFamily="heading" fontSize="2xl" fontWeight="500">Bibliothèque</Heading>
               {!isLoading && <Text color="muted" fontSize="sm">{documents.length} {documents.length === 1 ? "document" : "documents"}</Text>}
             </Flex>
             {isLoading ? (
-              <Flex minH="8rem" align="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Loading documents</Flex>
+              <Flex minH="8rem" align="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Chargement des documents</Flex>
             ) : documents.length === 0 ? (
-              <Box mt="4" px="4" py="6" borderWidth="1px" borderColor="border" bg="surface"><Text fontWeight="600">Your library is empty</Text><Text mt="1" color="muted" fontSize="sm">Upload a document to make it available for grounded answers.</Text></Box>
+              <Box mt="4" px="4" py="6" borderWidth="1px" borderColor="border" bg="surface"><Text fontWeight="600">La bibliothèque est vide</Text><Text mt="1" color="muted" fontSize="sm">Importez un document pour obtenir des réponses.</Text></Box>
             ) : (
               <VStack mt="4" align="stretch" gap="0" borderTopWidth="1px" borderColor="border">
                 {documents.map((document) => (
@@ -329,11 +342,11 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
                     <Box minW="0">
                       <Text fontWeight="600" overflowWrap="anywhere">{document.original_filename}</Text>
                       <Text mt="1" color="muted" fontSize="sm">
-                        {(document.file_size_bytes / 1024).toFixed(1)} KB · {new Date(document.created_at).toLocaleDateString()}
+                        {(document.file_size_bytes / 1024).toFixed(1)} Ko · {new Date(document.created_at).toLocaleDateString("fr-FR")}
                       </Text>
                     </Box>
                     <Flex align="center" gap="2" flexShrink="0">
-                      {document.is_shared && <Badge colorPalette="blue" variant="subtle">Shared</Badge>}
+                      {document.is_shared && <Badge colorPalette="blue" variant="subtle">Partagé</Badge>}
                       <DocumentStatus status={document.status} />
                       <DocumentActions document={document} canDelete={document.user_id === user?.id || (document.is_shared && isTechnician)} onView={() => void viewDocument(document)} onDelete={() => { setDeleteError(null); setDocumentPendingDeletion(document); }} />
                     </Flex>
@@ -353,8 +366,8 @@ function DocumentWorkspace({ onOpenChat }: { onOpenChat: () => void }) {
 export function App() {
   const { colorMode, toggleColorMode } = useColorMode();
   const { isLoading, logout, user } = useAuth();
-  const [activeWorkspace, setActiveWorkspace] = useState<"documents" | "chat">("documents");
-  const nextMode = colorMode === "light" ? "dark" : "light";
+  const [activeWorkspace, setActiveWorkspace] = useState<Workspace>("chat");
+  const modeLabel = colorMode === "light" ? "Passer en mode sombre" : "Passer en mode clair";
 
   return (
     <Flex h="100dvh" direction="column" bg="background" overflow="hidden">
@@ -369,21 +382,21 @@ export function App() {
         bg="surface"
       >
         <Link asChild color="text" _hover={{ color: "primary" }}>
-          <RouterLink to="/" aria-label="DDRAG workspace">
+          <RouterLink to="/" aria-label="Accueil AtlasAssist">
             <Heading fontFamily="heading" fontSize="xl" fontWeight="600">
-              DDRAG
+              AtlasAssist
             </Heading>
           </RouterLink>
         </Link>
         <Flex align="center" gap="1">
-          {user && <IconButton aria-label="Sign out" title="Sign out" variant="ghost" color="muted" onClick={logout}><LogOut size={18} /></IconButton>}
-          <IconButton aria-label={`Switch to ${nextMode} mode`} title={`Switch to ${nextMode} mode`} variant="ghost" color="muted" onClick={toggleColorMode}>
+          {user && <IconButton aria-label="Se déconnecter" title="Se déconnecter" variant="ghost" color="muted" onClick={logout}><LogOut size={18} /></IconButton>}
+          <IconButton aria-label={modeLabel} title={modeLabel} variant="ghost" color="muted" onClick={toggleColorMode}>
             {colorMode === "light" ? <Moon size={18} /> : <Sun size={18} />}
           </IconButton>
         </Flex>
       </Flex>
 
-      {isLoading ? <Flex flex="1" minH="0" align="center" justify="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Restoring your session</Flex> : user ? activeWorkspace === "documents" ? <DocumentWorkspace onOpenChat={() => setActiveWorkspace("chat")} /> : <ChatWorkspace onOpenDocuments={() => setActiveWorkspace("documents")} /> : <AuthScreen />}
+      {isLoading ? <Flex flex="1" minH="0" align="center" justify="center" gap="3" color="muted" role="status"><Spinner size="sm" /> Reprise de votre session</Flex> : user ? activeWorkspace === "documents" ? <DocumentWorkspace onNavigate={setActiveWorkspace} /> : activeWorkspace === "tickets" ? <TicketWorkspace onNavigate={setActiveWorkspace} /> : <ChatWorkspace onNavigate={setActiveWorkspace} /> : <AuthScreen />}
     </Flex>
   );
 }

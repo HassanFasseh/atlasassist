@@ -1,7 +1,13 @@
 import { Box, Button, VStack } from "@chakra-ui/react";
-import { Files, MessageSquare } from "lucide-react";
+import { Files, MessageSquare, Ticket } from "lucide-react";
 
-type Workspace = "documents" | "chat";
+export type Workspace = "documents" | "chat" | "tickets";
+
+const items = [
+  { workspace: "chat", label: "Conversations", Icon: MessageSquare },
+  { workspace: "documents", label: "Documents", Icon: Files },
+  { workspace: "tickets", label: "Tickets", Icon: Ticket },
+] as const;
 
 interface WorkspaceNavigationProps {
   activeWorkspace: Workspace;
@@ -12,7 +18,7 @@ export function WorkspaceNavigation({ activeWorkspace, onSelect }: WorkspaceNavi
   return (
     <Box
       as="nav"
-      aria-label="Primary navigation"
+      aria-label="Navigation principale"
       w={{ base: "100%", md: "14rem" }}
       px={{ base: "1.25rem", md: "1.5rem" }}
       py={{ base: "1rem", md: "1.5rem" }}
@@ -22,22 +28,18 @@ export function WorkspaceNavigation({ activeWorkspace, onSelect }: WorkspaceNavi
       bg="surface"
     >
       <VStack align="stretch" gap="1">
-        <Button
-          variant={activeWorkspace === "documents" ? "subtle" : "ghost"}
-          colorPalette={activeWorkspace === "documents" ? "teal" : "gray"}
-          justifyContent="start"
-          onClick={() => onSelect("documents")}
-        >
-          <Files size={17} /> Documents
-        </Button>
-        <Button
-          variant={activeWorkspace === "chat" ? "subtle" : "ghost"}
-          colorPalette={activeWorkspace === "chat" ? "teal" : "gray"}
-          justifyContent="start"
-          onClick={() => onSelect("chat")}
-        >
-          <MessageSquare size={17} /> Chats
-        </Button>
+        {items.map(({ workspace, label, Icon }) => (
+          <Button
+            key={workspace}
+            variant={activeWorkspace === workspace ? "subtle" : "ghost"}
+            colorPalette={activeWorkspace === workspace ? "teal" : "gray"}
+            aria-current={activeWorkspace === workspace ? "page" : undefined}
+            justifyContent="start"
+            onClick={() => onSelect(workspace)}
+          >
+            <Icon size={17} /> {label}
+          </Button>
+        ))}
       </VStack>
     </Box>
   );
