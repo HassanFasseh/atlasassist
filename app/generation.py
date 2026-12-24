@@ -38,6 +38,10 @@ def generate_answer(
             {"role": "user", "content": user_prompt},
         ],
         "stream": False,
+        "options": {
+            "temperature": settings.generation_temperature,
+            "num_predict": settings.generation_max_tokens,
+        },
     }
     request = Request(
         f"{resolved_base_url}/api/chat",

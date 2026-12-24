@@ -396,7 +396,7 @@ Chunks without embeddings are excluded from vector search.
 
 Results are ordered by cosine distance, with chunk ID used as a deterministic tie-breaker.
 
-There is currently no relevance-distance threshold: retrieval returns up to the requested top-K nearest owned chunks. PDF extraction joins page text into normalized document text while recording page offsets, so each PDF chunk stores the first and last page it covers (`page_start`, `page_end`, 1-based position in the file). These are null for other formats and for documents ingested before this was added.
+Retrieval always returns up to the requested top-K nearest chunks. When `RETRIEVAL_MAX_DISTANCE` is set (0.6 in Compose), answering refuses without calling the model if even the closest chunk is farther. This only catches clearly unrelated questions: distances of answerable and unanswerable questions overlap below that value. PDF extraction joins page text into normalized document text while recording page offsets, so each PDF chunk stores the first and last page it covers (`page_start`, `page_end`, 1-based position in the file). These are null for other formats and for documents ingested before this was added.
 
 Each retrieved result contains metadata such as:
 
@@ -438,7 +438,7 @@ The generation layer is intentionally separated from retrieval.
 
 ### Internal prompt registry
 
-Generation prompts are selected through an internal allowlisted registry in `app/prompting.py`. `GENERATION_PROMPT_ID` configures the selection, and the default is `ddrag-production-v1`. Prompt selection is not exposed through the public API, and an unknown ID fails configuration or prompt resolution rather than silently falling back.
+Generation prompts are selected through an internal allowlisted registry in `app/prompting.py`. `GENERATION_PROMPT_ID` configures the selection, and the code default is `ddrag-production-v1`, while Compose and `.env.example` select `atlasassist-v1`. That prompt requires citations, answers in the language of the question, and uses a translated refusal sentence. `app/language.py` detects French, English, Arabic, and Moroccan Darija; Darija is answered in French or Arabic depending on its script. Prompt selection is not exposed through the public API, and an unknown ID fails configuration or prompt resolution rather than silently falling back.
 
 The backend and evaluation runner resolve prompt identity through the same registry. The canonical prompt SHA-256 covers both the selected system prompt and stable user-message framing, so controlled evaluations can verify the exact prompt contract independently of runtime questions and retrieved context.
 

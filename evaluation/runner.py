@@ -206,8 +206,8 @@ def resolve_experiment_config(
             retrieval_strategy=RETRIEVAL_STRATEGY,
         ),
         sampling=SamplingConfig(
-            mode=SamplingMode.RUNTIME_DEFAULT,
-            temperature=None,
+            mode=SamplingMode.EXPLICIT,
+            temperature=app_settings.generation_temperature,
             top_p=None,
             seed=None,
         ),

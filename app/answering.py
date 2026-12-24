@@ -9,14 +9,18 @@ from sqlalchemy.orm import Session
 
 from app.citations import validate_citations
 from app.config import get_settings
-from app.context import ContextSource, assemble_context
+from app.context import ContextSource, assemble_context, format_sources
 from app.generation import OllamaGenerationError, generate_answer
-from app.prompting import build_system_prompt, build_user_prompt
+from app.language import reply_language
+from app.prompting import (
+    INSUFFICIENT_INFORMATION,
+    build_localized_user_prompt,
+    build_user_prompt,
+    resolve_prompt_definition,
+)
 from app.retrieval import RetrievalResult, retrieve_chunks
 
-INSUFFICIENT_INFORMATION_MESSAGE = (
-    "I do not have enough information to answer that based on the retrieved document context."
-)
+INSUFFICIENT_INFORMATION_MESSAGE = INSUFFICIENT_INFORMATION["en"]
 
 
 @dataclass(frozen=True)
@@ -43,9 +47,15 @@ def answer_question(
         raise ValueError("question must not be blank")
 
     retrieval = retrieve_chunks(session, current_user, normalized_question, top_k=top_k)
-    if not retrieval.results:
+    settings = get_settings()
+    prompt = resolve_prompt_definition(settings.generation_prompt_id)
+    language = reply_language(normalized_question) if prompt.localized else "en"
+    max_distance = settings.retrieval_max_distance
+    if not retrieval.results or (
+        max_distance is not None and min(result.distance for result in retrieval.results) > max_distance
+    ):
         return GroundedAnswer(
-            answer=INSUFFICIENT_INFORMATION_MESSAGE,
+            answer=INSUFFICIENT_INFORMATION[language],
             context_available=False,
             sources=[],
             citation_validation={
@@ -56,9 +66,13 @@ def answer_question(
         )
 
     context = assemble_context(retrieval.results)
-    system_prompt = build_system_prompt(get_settings().generation_prompt_id)
-    user_prompt = build_user_prompt(normalized_question, context.context_text)
-    generated_answer = generate_answer(system_prompt, user_prompt)
+    if prompt.localized:
+        user_prompt = build_localized_user_prompt(
+            normalized_question, format_sources(context.sources), language
+        )
+    else:
+        user_prompt = build_user_prompt(normalized_question, context.context_text)
+    generated_answer = generate_answer(prompt.system_prompt, user_prompt)
     citation_validation = validate_citations(generated_answer, context.citation_map)
 
     return GroundedAnswer(

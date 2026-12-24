@@ -50,6 +50,12 @@ class Settings(DatabaseSettings):
     ollama_timeout_seconds: float = 180
     embedding_dimension: int = EMBEDDING_DIMENSION
     retrieval_default_top_k: int = 5
+    # Refuse without calling the model when even the best chunk is farther than this.
+    # Unset keeps the original behavior of always answering.
+    retrieval_max_distance: float | None = None
+    generation_temperature: float = 0
+    # Stops a small model that repeats itself until the request times out.
+    generation_max_tokens: int = 700
 
     @field_validator("generation_prompt_id")
     @classmethod
@@ -82,6 +88,12 @@ class Settings(DatabaseSettings):
             raise ValueError(f"embedding_dimension must be {EMBEDDING_DIMENSION}")
         if not 1 <= self.retrieval_default_top_k <= 50:
             raise ValueError("retrieval_default_top_k must be between 1 and 50")
+        if self.retrieval_max_distance is not None and not 0 < self.retrieval_max_distance <= 2:
+            raise ValueError("retrieval_max_distance must be between 0 and 2")
+        if not 0 <= self.generation_temperature <= 2:
+            raise ValueError("generation_temperature must be between 0 and 2")
+        if not 1 <= self.generation_max_tokens <= 8192:
+            raise ValueError("generation_max_tokens must be between 1 and 8192")
         return self
 
 

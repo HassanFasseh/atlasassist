@@ -16,6 +16,7 @@ from app.config import Settings
 from app.prompting import (
     ANSWER_COMPLETENESS_PROMPT,
     ANSWER_COMPLETENESS_PROMPT_ID,
+    ATLASASSIST_PROMPT_ID,
     PRODUCTION_PROMPT_ID,
     PromptDefinition,
     PromptResolutionError,
@@ -54,10 +55,11 @@ def test_explicit_production_prompt_setting_resolves_identically() -> None:
     assert resolve_prompt_identity(settings.generation_prompt_id).prompt_sha256 == PRODUCTION_PROMPT_SHA256
 
 
-def test_registry_contains_exactly_two_frozen_runtime_prompts() -> None:
+def test_registry_keeps_frozen_prompts_and_adds_atlasassist() -> None:
     assert list(prompting._PROMPT_REGISTRY) == [
         PRODUCTION_PROMPT_ID,
         ANSWER_COMPLETENESS_PROMPT_ID,
+        ATLASASSIST_PROMPT_ID,
     ]
     assert hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest() == PRODUCTION_SYSTEM_PROMPT_SHA256
     assert resolve_prompt_identity(PRODUCTION_PROMPT_ID).prompt_sha256 == PRODUCTION_PROMPT_SHA256
@@ -116,7 +118,7 @@ def test_answering_uses_configured_resolved_prompt(monkeypatch: pytest.MonkeyPat
     )
     monkeypatch.setattr(
         "app.answering.get_settings",
-        lambda: SimpleNamespace(generation_prompt_id=PRODUCTION_PROMPT_ID),
+        lambda: SimpleNamespace(retrieval_max_distance=None, generation_prompt_id=PRODUCTION_PROMPT_ID),
     )
 
     def fake_generate(system_prompt: str, user_prompt: str) -> str:
@@ -149,7 +151,7 @@ def test_unknown_prompt_does_not_invoke_generation(monkeypatch: pytest.MonkeyPat
     )
     monkeypatch.setattr(
         "app.answering.get_settings",
-        lambda: SimpleNamespace(generation_prompt_id="unknown-prompt"),
+        lambda: SimpleNamespace(retrieval_max_distance=None, generation_prompt_id="unknown-prompt"),
     )
 
     def fake_generate(*args: object, **kwargs: object) -> str:
@@ -192,7 +194,7 @@ def test_same_code_path_switches_to_test_only_allowlisted_prompt(
     )
     monkeypatch.setattr(
         "app.answering.get_settings",
-        lambda: SimpleNamespace(generation_prompt_id=selected["prompt_id"]),
+        lambda: SimpleNamespace(retrieval_max_distance=None, generation_prompt_id=selected["prompt_id"]),
     )
 
     def fake_generate(system_prompt: str, user_prompt: str) -> str:

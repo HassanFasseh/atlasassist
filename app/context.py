@@ -73,4 +73,15 @@ def assemble_context(results: Sequence[RetrievalResult]) -> ContextBundle:
     )
 
 
-__all__ = ["ContextBundle", "ContextSource", "assemble_context"]
+def format_sources(sources: Sequence[ContextSource]) -> str:
+    """Render sources with only what a reader needs: number, file, page, and text."""
+
+    blocks = []
+    for source in sources:
+        page = f", page {source.page_start}" if source.page_start else ""
+        name = source.document_name or f"document {source.document_id}"
+        blocks.append(f"[{source.citation_id}] ({name}{page})\n{source.chunk_text}")
+    return "\n\n".join(blocks)
+
+
+__all__ = ["ContextBundle", "ContextSource", "assemble_context", "format_sources"]
