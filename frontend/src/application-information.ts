@@ -6,7 +6,7 @@ export interface ApplicationInformation {
 const applicationInformationByQuestion: Record<string, string> = {
   "qu'est-ce qu'atlasassist": "AtlasAssist aide les employés à résoudre leurs problèmes informatiques. Il cherche dans les documents du support et répond en citant ses sources.",
   "que puis-je faire ici": "Poser une question en français, en anglais, en arabe ou en darija, vérifier les documents cités, puis préparer un ticket si le problème persiste. Le ticket n'est créé qu'après votre confirmation.",
-  "qui a créé cette application": "AtlasAssist est un projet scolaire. Il adapte DDRAG, un projet open source sous licence MIT.",
+  "qui a créé cette application": "AtlasAssist est un projet scolaire de NLP, réalisé à l'EMSI en 2026-2027.",
 };
 
 export const applicationInformationPrompts = [
