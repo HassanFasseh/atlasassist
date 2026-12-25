@@ -1,31 +1,64 @@
 # AtlasAssist
 
-AtlasAssist est un assistant de support informatique. Un employé pose sa question en français, en anglais, en arabe ou en darija ; l'assistant cherche dans les documents du support et répond en citant le fichier et la page. Si le problème persiste, il prépare un ticket que l'employé relit avant de le créer.
+AtlasAssist est un assistant de support informatique multilingue basé sur le RAG (*Retrieval-Augmented Generation*). On lui donne des documents, on pose une question en français, en anglais, en arabe ou en darija, et il répond en citant le fichier et la page. Si les documents ne contiennent pas la réponse, il est conçu pour refuser plutôt qu'inventer.
 
-Les documents, la recherche et les modèles restent sur votre machine.
+Tout fonctionne en local : les documents et les questions ne sont envoyés à aucun service d'IA externe.
 
-> AtlasAssist est une adaptation de [DDRAG](https://github.com/drZania/ddrag), créé par Dino Rey Barliso et publié sous [licence MIT](LICENSE). Le README d'origine est conservé dans [docs/DDRAG_README.md](docs/DDRAG_README.md).
+*Projet scolaire de NLP, EMSI, 5e année IA et Data, 2026-2027.*
 
-## Ce que fait l'application
+## Comment ça marche
 
-- **Réponses sourcées** : nom du document, pages et extrait pour chaque source citée. Une réponse sans source est signalée.
-- **Quatre langues** : la réponse suit la langue de la question. Le darija en lettres latines reçoit une réponse en français, le darija en lettres arabes une réponse en arabe.
-- **Refus** : si les documents ne parlent pas du sujet, l'assistant le dit.
-- **Base partagée** : les techniciens partagent des documents avec tous les employés. Les autres documents restent privés.
-- **Tickets relus par un humain** : le brouillon n'est visible que par son auteur. Le support ne voit le ticket qu'après confirmation.
+![Pipeline d'AtlasAssist](docs/pipeline.png)
+
+1. **Import** : le texte est extrait, découpé en passages d'environ 1 000 caractères, puis transformé en vecteurs stockés dans PostgreSQL.
+2. **Recherche** : la question devient aussi un vecteur, et les cinq passages les plus proches sont retenus. Une question en darija est également traduite en français.
+3. **Filtre** : si même le meilleur passage est trop éloigné, l'assistant refuse de répondre.
+4. **Réponse** : le modèle rédige à partir de ces passages et cite ses sources.
+
+L'utilisateur peut aussi préparer un ticket à partir de la conversation. Rien n'est créé sans sa confirmation.
+
+## Résultats
+
+Mesures sur 28 questions, dont 4 hors sujet :
+
+| Mesure | Projet de départ | AtlasAssist |
+| --- | ---: | ---: |
+| Réponse dans la bonne langue | 75 % | 100 % |
+| Réponse citant le passage attendu | 21 % | 92 % |
+| Questions hors sujet refusées | 2 sur 4 | 4 sur 4 |
+| Temps de réponse médian | 1,26 s | 3,90 s |
+
+Le jeu de questions est petit et a servi à ajuster les consignes : ces scores sont optimistes. Méthode et limites : [rapport d'évaluation](evaluation/reports/atlasassist_v1/README.md).
+
+## Technologies
+
+| Partie | Outils |
+| --- | --- |
+| Modèles | Qwen3 4B Instruct, Qwen3-Embedding 0.6B, exécutés avec Ollama |
+| Données | PostgreSQL 16, pgvector |
+| Serveur | Python 3.13, FastAPI, SQLAlchemy |
+| Interface | React, TypeScript, Chakra UI |
+| Déploiement | Docker Compose, Nginx |
 
 ## Installation
 
-Il faut [Git](https://git-scm.com), [Docker Desktop](https://www.docker.com/products/docker-desktop/) et [Ollama](https://ollama.com). La configuration conseillée a été testée avec une carte graphique de 4 Go.
+Il faut [Docker Desktop](https://www.docker.com/products/docker-desktop/) et [Ollama](https://ollama.com). La configuration ci-dessous a été testée avec une carte graphique de 4 Go. Lancez les commandes depuis ce dossier.
 
-**1. Récupérer le projet et créer la configuration**
+**1. Créer la configuration**
 
 ```powershell
-cd atlasassist
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Dans `.env`, remplacez `JWT_SECRET` par une longue valeur aléatoire et changez `POSTGRES_PASSWORD` avant le premier démarrage. Ne publiez jamais ce fichier.
+Dans `.env`, remplacez `JWT_SECRET` par une longue valeur aléatoire, changez `POSTGRES_PASSWORD` avant le premier démarrage, et choisissez les modèles :
+
+```text
+GENERATION_MODEL=atlas-chat
+EMBEDDING_MODEL=atlas-embed
+DOCUMENT_EMBEDDING_MODEL=atlas-embed-gpu
+```
+
+Le fichier `.env` contient des secrets : ne le partagez pas.
 
 **2. Préparer les modèles**
 
@@ -37,53 +70,53 @@ ollama create atlas-embed -f ollama/atlas-embed.Modelfile
 ollama create atlas-embed-gpu -f ollama/atlas-embed-gpu.Modelfile
 ```
 
-Puis, dans `.env` :
-
-```text
-GENERATION_MODEL=atlas-chat
-EMBEDDING_MODEL=atlas-embed
-DOCUMENT_EMBEDDING_MODEL=atlas-embed-gpu
-```
-
-Sans carte graphique, gardez les valeurs d'origine de `.env.example` et téléchargez `qwen2.5:1.5b` : les réponses seront moins bonnes ([résultats](evaluation/reports/atlasassist_v1/README.md)).
-
 **3. Démarrer**
 
 ```powershell
 docker compose up -d --build --wait
 ```
 
-Ouvrez <http://localhost:8080> et créez un compte.
+Ouvrez <http://localhost:8080>, créez un compte, importez un document (PDF, DOCX, TXT ou Markdown) et posez une question.
 
-**4. Nommer un technicien**
+**Arrêter** : `docker compose stop`. Les données sont conservées. N'utilisez pas `docker compose down -v`, qui les efface.
 
-Tout nouveau compte est un compte employé. Pour qu'une personne puisse partager des documents et voir les tickets :
+### Partager des documents (facultatif)
+
+Tout nouveau compte est un compte employé, dont les documents restent privés. Un technicien peut partager des documents avec tous et voir les tickets confirmés :
 
 ```powershell
 docker compose exec backend python -m app.set_role adresse@example.com technician
 ```
 
-**Arrêter** : `docker compose down`. Vos données sont conservées. N'ajoutez pas `-v`, qui les efface.
-
 ## Problèmes fréquents
 
 | Symptôme | Cause probable |
 | --- | --- |
-| « Le modèle … ne répond pas » | Ollama n'est pas démarré, ou le modèle n'a pas été créé (étape 2) |
+| « Le modèle … ne répond pas » | Ollama n'est pas démarré, ou l'étape 2 n'a pas été faite |
 | La première réponse est lente | Ollama charge le modèle en mémoire |
-| Un document est en « Échec » | Le PDF est un scan : la reconnaissance de texte n'est pas prise en charge |
-| « Ce document est déjà dans votre bibliothèque » après un échec | Supprimez le document en échec, puis importez-le de nouveau |
+| Un document est en « Échec » | Le PDF est peut-être un scan, sans texte lisible |
 
-## Limites connues
+## Limites
 
-- Le modèle peut se tromper, y compris sur un chiffre. Vérifiez la source avant d'agir.
-- Chaque question est traitée seule : l'assistant ne tient pas compte des messages précédents.
-- Les tickets restent dans AtlasAssist ; aucun outil externe (GLPI, Jira) n'est connecté.
-- Le masquage des mots de passe dans les tickets reconnaît les formulations courantes, pas toutes.
-- Pendant l'import d'un document, les réponses sont nettement plus lentes, car les deux modèles se partagent la carte graphique.
-- Les ports sont ouverts sans HTTPS. Ne placez pas l'application sur un réseau public en l'état.
+- Le modèle peut se tromper, y compris sur un chiffre : vérifiez la source avant d'agir.
+- Chaque question est traitée seule, sans tenir compte des précédentes.
+- Les PDF scannés ne sont pas lus.
+- Les tickets restent dans l'application, sans lien avec un outil externe.
+- Le masquage des mots de passe dans les tickets ne reconnaît que les formulations courantes.
+- Il n'y a pas de HTTPS : l'application est prévue pour un usage local.
 
-## Pour aller plus loin
+## Organisation du projet
 
-- [Résultats de l'évaluation](evaluation/reports/atlasassist_v1/README.md)
-- [Guide de développement](docs/DEVELOPMENT.md) et [architecture](docs/ARCHITECTURE.md) (en anglais)
+| Dossier | Contenu |
+| --- | --- |
+| `app/` | Serveur et pipeline RAG |
+| `frontend/` | Interface web |
+| `migrations/` | Structure de la base de données |
+| `ollama/` | Réglages des modèles |
+| `evaluation/` | Benchmark et résultats |
+| `tests/` | Tests du serveur |
+| `docs/` | [Architecture](docs/ARCHITECTURE.md) et [guide de développement](docs/DEVELOPMENT.md), en anglais |
+
+## Origine et licence
+
+AtlasAssist adapte DDRAG, un projet open source sous licence MIT. Le texte de la licence est dans [LICENSE](LICENSE).

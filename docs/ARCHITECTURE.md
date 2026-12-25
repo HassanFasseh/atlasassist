@@ -1,6 +1,6 @@
-# DDRAG Architecture
+# AtlasAssist Architecture
 
-This document describes the architecture of DDRAG (Drag, Drop, Retrieve, Augment, Generate), a full-stack application for uploading documents and querying their contents through retrieval-augmented generation with a locally hosted LLM.
+This document describes the architecture of AtlasAssist, a full-stack application for uploading documents and querying their contents through retrieval-augmented generation with a locally hosted LLM.
 
 The system is designed around a clear separation between document processing, vector retrieval, grounded generation, persistent chat, and the user interface.
 
@@ -8,7 +8,7 @@ The system is designed around a clear separation between document processing, ve
 
 ## 1. System Overview
 
-DDRAG follows a Retrieval-Augmented Generation (RAG) architecture:
+AtlasAssist follows a Retrieval-Augmented Generation (RAG) architecture:
 
 ```text
                          ┌──────────────────────┐
@@ -77,7 +77,7 @@ The backend remains the authority for authentication, ownership, document proces
 
 # 3. Application Layers
 
-DDRAG is divided into several logical layers.
+AtlasAssist is divided into several logical layers.
 
 ```text
 ┌───────────────────────────────────────────────┐
@@ -130,7 +130,7 @@ Authenticated API requests
 Current user resolved by backend
 ```
 
-DDRAG uses bearer JWTs for authenticated API access.
+AtlasAssist uses bearer JWTs for authenticated API access.
 
 Passwords are never stored in plaintext. Password hashes are generated using Argon2id, while JWT configuration is provided through environment-backed settings.
 
@@ -197,7 +197,7 @@ Embedding Generation
 PostgreSQL + pgvector
 ```
 
-DDRAG currently accepts:
+AtlasAssist currently accepts:
 
 * PDF
 * Plain text
@@ -321,7 +321,7 @@ Embedding Vector
 PostgreSQL pgvector
 ```
 
-DDRAG uses a fixed 1024-dimensional embedding representation.
+AtlasAssist uses a fixed 1024-dimensional embedding representation.
 
 Embedding configuration is environment-based so the model and Ollama endpoint can be changed without modifying application code.
 
@@ -358,7 +358,7 @@ This avoids introducing a separate vector database for the current system and ke
 
 # 10. Retrieval
 
-DDRAG performs semantic retrieval using PostgreSQL pgvector cosine distance.
+AtlasAssist performs semantic retrieval using PostgreSQL pgvector cosine distance.
 
 The current retrieval configuration uses `qwen3-embedding:0.6b` with 1024-dimensional vectors, 1000-character chunks with 200-character overlap, and a top-K of 5 over owned and shared documents. These are runtime architecture defaults, not claims that the embedding, chunking, or top-K values are optimal.
 
@@ -470,7 +470,7 @@ The generation prompt instructs the model to:
 * indicate when the supplied context does not contain enough information
 * use the provided citation format
 
-If retrieval returns no usable context, DDRAG returns an insufficient-information response without calling the LLM.
+If retrieval returns no usable context, AtlasAssist returns an insufficient-information response without calling the LLM.
 
 ---
 
@@ -712,7 +712,7 @@ Keeping these observations separate allows retrieval coverage to be measured wit
 
 # 17. Local LLM Architecture
 
-DDRAG uses Ollama as the local model runtime.
+AtlasAssist uses Ollama as the local model runtime.
 
 Ollama provides two distinct capabilities:
 
@@ -794,7 +794,7 @@ Sensitive values such as JWT secrets are supplied through environment variables 
 
 # 20. Security Principles
 
-DDRAG follows several security-oriented design principles throughout the application:
+AtlasAssist follows several security-oriented design principles throughout the application:
 
 ### Authentication
 
@@ -830,7 +830,7 @@ Important invariants are reinforced through PostgreSQL constraints, foreign keys
 
 ## PostgreSQL + pgvector
 
-DDRAG uses PostgreSQL as both the relational database and vector store. This keeps document metadata, ownership, chunks, and embeddings within one transactional system and avoids operating a separate vector database. A specialized vector store may offer better distributed scaling or advanced retrieval features if the corpus grows substantially.
+AtlasAssist uses PostgreSQL as both the relational database and vector store. This keeps document metadata, ownership, chunks, and embeddings within one transactional system and avoids operating a separate vector database. A specialized vector store may offer better distributed scaling or advanced retrieval features if the corpus grows substantially.
 
 ## Synchronous document processing
 
@@ -876,7 +876,7 @@ Persistence tests run against PostgreSQL to exercise pgvector behavior. Because 
 
 # 22. Current System Boundary
 
-The implemented DDRAG system covers:
+The implemented AtlasAssist system covers:
 
 ```text
 Authentication
@@ -904,4 +904,4 @@ Dockerized Backend + Database
 
 The architecture intentionally favors explicit boundaries, straightforward data ownership, and a small number of infrastructure components.
 
-Systematic evaluation is implemented in the separate evaluation framework. Possible future extensions include controlled retrieval-strategy comparisons, asynchronous processing, and streaming generation; these extensions are not implemented or established improvements. See the [evaluation guide](../evaluation/README.md) for methodology and the [evaluation article](../evaluation/reports/ddrag_evaluation_article.md) for results and limitations.
+Systematic evaluation is implemented in the separate evaluation framework. Possible future extensions include controlled retrieval-strategy comparisons, asynchronous processing, and streaming generation; these extensions are not implemented or established improvements. See the [evaluation guide](../evaluation/README.md) for methodology and the [evaluation report](../evaluation/reports/atlasassist_v1/README.md) for results and limitations.
